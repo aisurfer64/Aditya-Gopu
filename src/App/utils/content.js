@@ -251,20 +251,12 @@ const hobbyList = [
 		name: 'Gym',
 		kind: 'Clips + photos',
 		mode: 'film',
-		// Owner's copy, verbatim (2026-11-28).
-		copy: 'I started lifting about 3.5 months ago. I go five days a week, track my calories, and post my progress on TikTok to stay accountable. Still early, but it’s the best habit I’ve built.',
+		// Owner's copy, verbatim (2026-11-28; "5–6 days" per the owner's edit).
+		copy: 'I started lifting about 3.5 months ago. I go 5–6 days a week, track my calories, and post my progress on TikTok to stay accountable. Still early, but it’s the best habit I’ve built.',
 		pending: false,
-		// Order follows the copy: the gym, progress, the calorie log, progress, the TikTok account.
+		// Order (owner's call): sauna clip, the gym, the calorie log, mirror clip, the TikTok account.
 		// Frames take each item's own proportions (w/h), so nothing is cropped.
 		media: [
-			{
-				type: 'photo',
-				src: 'assets/hobbies/gym/gym-02-1600.webp',
-				srcset: 'assets/hobbies/gym/gym-02-800.webp 800w, assets/hobbies/gym/gym-02-1600.webp 1242w',
-				w: 1242,
-				h: 2208,
-				alt: 'An empty gym floor with weight machines in late-afternoon sun.',
-			},
 			{
 				type: 'clip',
 				src: 'assets/hobbies/gym/gym-01.mp4',
@@ -272,6 +264,14 @@ const hobbyList = [
 				w: 608,
 				h: 1080,
 				alt: 'Short progress clip in a wooden sauna, shirt lifted.',
+			},
+			{
+				type: 'photo',
+				src: 'assets/hobbies/gym/gym-02-1600.webp',
+				srcset: 'assets/hobbies/gym/gym-02-800.webp 800w, assets/hobbies/gym/gym-02-1600.webp 1242w',
+				w: 1242,
+				h: 2208,
+				alt: 'An empty gym floor with weight machines in late-afternoon sun.',
 			},
 			{
 				type: 'photo',
