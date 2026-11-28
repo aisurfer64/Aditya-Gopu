@@ -63,9 +63,9 @@
 					</div>
 					<ol class="hb-strip" data-hb-strip>
 						{{#each media}}
-						<li class="hb-frame">
+						<li class="hb-frame" style="--ar: {{ar}}">
 							{{> hobby-media}}
-							<span class="hb-edge" aria-hidden="true"><span>{{edge}}</span><span>{{#if isClip}}Poster frame{{else}}Still{{/if}}</span></span>
+							<span class="hb-edge" aria-hidden="true"><span>{{edge}}</span><span>{{#if isClip}}Clip{{else}}Still{{/if}}</span></span>
 						</li>
 						{{/each}}
 					</ol>

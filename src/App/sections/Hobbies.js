@@ -72,7 +72,8 @@ export default class Hobbies {
 			room.strip = el.querySelector('[data-hb-strip]');
 			room.frames = [...room.strip.children];
 			room.frameNo = el.querySelector('[data-hb-frame]');
-			room.x = null;
+			room.gate = el.querySelector('.hb-gate');
+			room.ue = null; // eased frame position (index units)
 		}
 		if (room.mode === 'cards') {
 			room.items = [...el.querySelectorAll('.hb-flip')].map(li => ({
@@ -98,9 +99,11 @@ export default class Hobbies {
 	_measure() {
 		this.rooms.forEach(r => {
 			if (r.mode === 'film') {
-				r.fw = r.frames[0]?.offsetWidth || 400;
-				r.gap = parseFloat(getComputedStyle(r.strip).columnGap) || 14;
-				r.pad0 = parseFloat(getComputedStyle(r.strip).paddingLeft) || 14;
+				// Frames can differ in width (each follows its media), so centre on measured positions
+				// (offsetLeft is layout, unaffected by the strip's transform).
+				r.centers = r.frames.map(f => f.offsetLeft + f.offsetWidth / 2);
+				r.widths = r.frames.map(f => f.offsetWidth);
+				r.gw = null;
 			}
 			if (r.mode === 'cards') {
 				r.cw = r.items[0]?.li.offsetWidth || 240;
@@ -286,10 +289,19 @@ export default class Hobbies {
 		const raw = clamp(p * (n - 1 + 0.6) - 0.3, 0, n - 1);
 		const k = Math.floor(raw);
 		const u = Math.min(n - 1, k + smooth((raw - k - 0.25) / 0.5));
-		const step = r.fw + r.gap;
-		const target = r.film.clientWidth / 2 - (r.pad0 + u * step + r.fw / 2);
-		r.x = r.x === null ? target : r.x + (target - r.x) * 0.16;
-		r.strip.style.transform = `translate3d(${r.x.toFixed(1)}px, 0, 0)`;
+		r.ue = r.ue === null ? u : r.ue + (u - r.ue) * 0.16;
+		// Centre and gate width are both read at the eased position, so they move as one.
+		const k0 = Math.min(n - 1, Math.floor(r.ue));
+		const k1 = Math.min(n - 1, k0 + 1);
+		const t = r.ue - k0;
+		const center = r.centers[k0] + (r.centers[k1] - r.centers[k0]) * t;
+		const x = r.film.clientWidth / 2 - center;
+		r.strip.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
+		const gw = r.widths[k0] + (r.widths[k1] - r.widths[k0]) * t + 28;
+		if (r.gw === null || Math.abs(gw - r.gw) > 0.25) {
+			r.gate.style.width = `${gw.toFixed(1)}px`;
+			r.gw = gw;
+		}
 		this._count(r, Math.round(u));
 	}
 

@@ -331,7 +331,8 @@
 }
 
 .hb-film {
-	--fw: clamp(240px, 36vw, 540px);
+	/* Strip height is fixed; each frame takes its media's proportions (--ar from content.js). */
+	--fh: clamp(200px, 38dvh, 420px);
 	position: relative;
 	width: 100%;
 }
@@ -368,9 +369,24 @@
 
 .hb-frame {
 	flex: none;
-	width: var(--fw);
+	width: min(calc(var(--fh) * var(--ar, 1.5)), 86vw);
 	display: grid;
 	gap: 8px;
+}
+
+.hb-frame .hb-media {
+	height: var(--fh);
+	aspect-ratio: auto;
+}
+
+/* Real media sits on the film's black; contain only shows bars if a very wide frame hits the 86vw cap. */
+.hb-frame .hb-media:has(.hb-img, .hb-video) {
+	background: var(--black);
+}
+
+.hb-frame .hb-img,
+.hb-frame .hb-video {
+	object-fit: contain;
 }
 
 .hb-edge {
@@ -386,7 +402,7 @@
 	left: 50%;
 	top: -36px;
 	bottom: -36px;
-	width: calc(var(--fw) + 28px);
+	width: calc(var(--fh) * 1.5 + 28px); /* JS sets it to the frame in the gate */
 	translate: -50% 0;
 	pointer-events: none;
 }
@@ -570,7 +586,7 @@
 	}
 
 	.hb-film {
-		--fw: 70vw;
+		--fh: min(36dvh, 320px);
 	}
 
 	.hb-hand {
@@ -650,6 +666,11 @@
 
 	.hb-frame {
 		width: auto;
+	}
+
+	.hb-frame .hb-media {
+		height: auto;
+		aspect-ratio: var(--ar, 1.5);
 	}
 
 	.hb-gate {

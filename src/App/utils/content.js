@@ -226,7 +226,7 @@ const clip = alt => ({ type: 'clip', src: null, poster: null, alt });
 const PHOTO_SIZES = {
 	rolodex: '(max-width: 900px) 90vw, min(600px, 52vw)',
 	cards: '(max-width: 900px) 46vw, clamp(150px, 18vw, 300px)',
-	film: '(max-width: 900px) 70vw, clamp(240px, 36vw, 540px)',
+	film: '(max-width: 900px) 86vw, 50vw', // fallback; real film photos get a per-frame size below
 };
 
 export const hobbiesIntro = {
@@ -249,11 +249,55 @@ const hobbyList = [
 		id: '011',
 		slug: 'gym',
 		name: 'Gym',
-		kind: 'Clips · muted',
+		kind: 'Clips + photos',
 		mode: 'film',
-		copy: 'Placeholder: two or three sentences on training, in your own words.',
-		pending: true,
-		media: Array.from({ length: 6 }, (_, i) => clip(`Gym, clip ${i + 1} (description to come)`)),
+		// Owner's copy, verbatim (2026-11-28).
+		copy: 'I started lifting about 3.5 months ago. I go five days a week, track my calories, and post my progress on TikTok to stay accountable. Still early, but it’s the best habit I’ve built.',
+		pending: false,
+		// Order follows the copy: the gym, progress, the calorie log, progress, the TikTok account.
+		// Frames take each item's own proportions (w/h), so nothing is cropped.
+		media: [
+			{
+				type: 'photo',
+				src: 'assets/hobbies/gym/gym-02-1600.webp',
+				srcset: 'assets/hobbies/gym/gym-02-800.webp 800w, assets/hobbies/gym/gym-02-1600.webp 1242w',
+				w: 1242,
+				h: 2208,
+				alt: 'An empty gym floor with weight machines in late-afternoon sun.',
+			},
+			{
+				type: 'clip',
+				src: 'assets/hobbies/gym/gym-01.mp4',
+				poster: 'assets/hobbies/gym/gym-01-poster.webp',
+				w: 608,
+				h: 1080,
+				alt: 'Short progress clip in a wooden sauna, shirt lifted.',
+			},
+			{
+				type: 'photo',
+				src: 'assets/hobbies/gym/gym-04-1600.webp',
+				srcset: 'assets/hobbies/gym/gym-04-800.webp 800w, assets/hobbies/gym/gym-04-1600.webp 1080w',
+				w: 1080,
+				h: 560,
+				alt: 'A day’s nutrition log: calories, protein, carbs, fat and water against their targets.',
+			},
+			{
+				type: 'clip',
+				src: 'assets/hobbies/gym/gym-05.mp4',
+				poster: 'assets/hobbies/gym/gym-05-poster.webp',
+				w: 608,
+				h: 1080,
+				alt: 'Mirror progress clip in a gym changing room.',
+			},
+			{
+				type: 'photo',
+				src: 'assets/hobbies/gym/gym-03-1600.webp',
+				srcset: 'assets/hobbies/gym/gym-03-800.webp 800w, assets/hobbies/gym/gym-03-1600.webp 1206w',
+				w: 1206,
+				h: 2474,
+				alt: 'Screenshot of the TikTok profile where the progress posts go.',
+			},
+		],
 	},
 	{
 		id: '012',
@@ -292,7 +336,9 @@ export const hobbies = hobbyList.map(h => ({
 		tab: i % 3,
 		isClip: m.type === 'clip',
 		isPhoto: m.type === 'photo',
-		sizes: PHOTO_SIZES[h.mode],
+		ar: m.w && m.h ? +(m.w / m.h).toFixed(4) : 1.5, // frame proportions in the film strip (placeholder: 3:2)
+		// Film frames are at most 420px tall, so a frame is never wider than 420 x its proportions.
+		sizes: h.mode === 'film' && m.w && m.h ? `min(${Math.round((420 * m.w) / m.h)}px, 86vw)` : PHOTO_SIZES[h.mode],
 	})),
 }));
 
