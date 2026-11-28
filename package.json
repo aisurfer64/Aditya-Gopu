@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && rm -rf assets fonts images index.html && cp -R dist/* .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "media": "python3 -I scripts/hobby-media.py"
   },
   "devDependencies": {
     "vite": "^7.1.7",

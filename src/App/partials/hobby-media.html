@@ -3,7 +3,7 @@
 		{{#if isClip}}
 			<video class="hb-video" muted loop playsinline preload="none" poster="{{poster}}" data-src="{{src}}" aria-label="{{alt}}"></video>
 		{{else}}
-			<img class="hb-img" src="{{src}}" alt="{{alt}}" width="{{w}}" height="{{h}}" loading="lazy" decoding="async" />
+			<img class="hb-img" src="{{src}}"{{#if srcset}} srcset="{{srcset}}" sizes="{{sizes}}"{{/if}} alt="{{alt}}" width="{{w}}" height="{{h}}" loading="lazy" decoding="async" />
 		{{/if}}
 	{{else}}
 		<span class="hb-ph hatch" role="img" aria-label="{{alt}}"><span class="hb-ph-kind">{{#if isClip}}Clip · muted loop{{else}}Photo{{/if}}</span></span>

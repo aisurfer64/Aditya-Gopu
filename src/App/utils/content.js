@@ -214,12 +214,20 @@ export const heroLabels = {
 // media: Viola (photos) = rolodex, Gym (clips) = 35mm strip through a gate, Tennis (both) = flip cards.
 // ALL COPY BELOW IS PLACEHOLDER until the owner writes it: `pending: true` renders a visible
 // "(Copy to come)" marker. Never invent facts about the owner's hobbies.
-// Media: set `src` (and `poster` for clips, `w`/`h` for photos) to switch a placeholder frame to the real
-// thing; leave `src: null` to keep the hatched placeholder. Clips must be short, muted-safe loops.
+// Media: set `src` (and `poster` for clips, `srcset`/`w`/`h` for photos) to switch a placeholder frame to the real
+// thing; leave `src: null` to keep the hatched placeholder. Raw files go through media-inbox/ and
+// scripts/hobby-media.py, which writes static/assets/hobbies/<slug>/ and prints the values to paste here.
 // The number of items in `media` sets each room's scroll length; add or remove freely.
 const PENDING_STORY = 'Placeholder: the moment behind this one, in a sentence.';
-const photo = alt => ({ type: 'photo', src: null, w: null, h: null, alt });
+const photo = alt => ({ type: 'photo', src: null, srcset: null, w: null, h: null, alt });
 const clip = alt => ({ type: 'clip', src: null, poster: null, alt });
+
+// How wide each room shows a photo, for the browser to pick from `srcset` (800w / 1600w from the converter).
+const PHOTO_SIZES = {
+	rolodex: '(max-width: 900px) 90vw, min(600px, 52vw)',
+	cards: '(max-width: 900px) 46vw, clamp(150px, 18vw, 300px)',
+	film: '(max-width: 900px) 70vw, clamp(240px, 36vw, 540px)',
+};
 
 export const hobbiesIntro = {
 	text: 'Placeholder: a line or two on life away from the work.',
@@ -284,6 +292,7 @@ export const hobbies = hobbyList.map(h => ({
 		tab: i % 3,
 		isClip: m.type === 'clip',
 		isPhoto: m.type === 'photo',
+		sizes: PHOTO_SIZES[h.mode],
 	})),
 }));
 
