@@ -295,6 +295,11 @@
 }
 
 /* ---------- 011: film strip through a gate (full-bleed, text on a row above) ---------- */
+/* Extra 70dvh: the arrival rest on the first frame (Hobbies.js `r.lead`), so later frames keep their pacing. */
+.hb-room--film {
+	height: calc(100dvh + var(--n) * 42dvh + 70dvh);
+}
+
 .hb-room--film .hb-stage {
 	grid-template-columns: minmax(0, 1fr);
 	grid-template-rows: auto minmax(0, 1fr);

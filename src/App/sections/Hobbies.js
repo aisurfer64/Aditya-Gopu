@@ -104,6 +104,9 @@ export default class Hobbies {
 				r.centers = r.frames.map(f => f.offsetLeft + f.offsetWidth / 2);
 				r.widths = r.frames.map(f => f.offsetWidth);
 				r.gw = null;
+				// Share of the track spent resting on the first frame (the CSS adds that much height).
+				const span = r.el.offsetHeight - window.innerHeight;
+				r.lead = span > 0 ? clamp((0.7 * window.innerHeight) / span, 0, 0.4) : 0;
 			}
 			if (r.mode === 'cards') {
 				r.cw = r.items[0]?.li.offsetWidth || 240;
@@ -285,8 +288,11 @@ export default class Hobbies {
 
 	_film(r, p) {
 		const n = r.frames.length;
+		// Arrival: the first frame rests in the gate (and its clip plays) for the first r.lead of the
+		// track, about 70% of a screen, before the strip starts to wind. The rest keeps its pacing.
+		const q = clamp((p - r.lead) / (1 - r.lead));
 		// Frames settle in the gate (a plateau around each index), then the strip winds on.
-		const raw = clamp(p * (n - 1 + 0.6) - 0.3, 0, n - 1);
+		const raw = clamp(q * (n - 1 + 0.6) - 0.3, 0, n - 1);
 		const k = Math.floor(raw);
 		const u = Math.min(n - 1, k + smooth((raw - k - 0.25) / 0.5));
 		r.ue = r.ue === null ? u : r.ue + (u - r.ue) * 0.16;
