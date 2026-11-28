@@ -123,6 +123,12 @@
 	margin: 0.08em var(--spacing-xs);
 }
 
+/* Margin labels beside the headline. The one that leads a line is capped to a narrow column so the
+   line's text stays where it is; its words wrap inside it ("/ Morena" over "Institute"). */
+.hero-label--narrow {
+	width: 9ch;
+}
+
 .header-text__single {
 	display: flex;
 	align-items: flex-end;

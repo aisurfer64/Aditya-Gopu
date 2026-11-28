@@ -58,9 +58,10 @@
 		</div>
 
 		<div class="header-text sequence">
-			<span class="text-sm flex">
-				<span> Issue 01 </span>
-				<span> / Folio </span>
+			{{!-- Margin labels are decorative (aria-hidden): they sit inside the h1, and the same facts are in Work and Projects. Copy lives in content.js (heroLabels). --}}
+			<span class="text-sm flex hero-label hero-label--narrow" aria-hidden="true">
+				<span>{{heroLabels.entrepreneur.key}}</span>
+				<span>/ <span translate="no">{{heroLabels.entrepreneur.value}}</span></span>
 			</span>
 			<span> AI Entrepreneur </span>
 		</div>
@@ -83,9 +84,9 @@
 				</picture>
 			</div>
 			Bridging
-			<span class="text-sm flex">
-				<span>Gallery </span>
-				<span> / Mobile</span>
+			<span class="text-sm flex hero-label" aria-hidden="true">
+				<span>{{heroLabels.bridging.key}}</span>
+				<span>/ <span translate="no">{{heroLabels.bridging.value}}</span></span>
 			</span>
 		</div>
 

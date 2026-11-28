@@ -194,3 +194,17 @@ export const projects = projectList.map((p, i) => ({
 	isLink: p.media.type === 'link',
 	first: i === 0,
 }));
+
+// Margin labels in the About hero, each a "key / value" pair set in small mono type beside the headline
+// (shown only above 1250px wide). They back up the headline using facts from the owner's own copy above:
+// the names come straight from the work/project entries so they cannot drift; the role words are the owner's
+// ("co-leading" in the Morena Institute text, "Ex-Lead Developer" on the Scribe Studio entry). Never invent.
+const orgOf = slug => work.find(w => w.slug === slug).org;
+const titleOf = slug => projects.find(p => p.slug === slug).title;
+
+export const heroLabels = {
+	// beside "AI Entrepreneur"
+	entrepreneur: { key: 'Co-lead', value: titleOf('morena-institute') },
+	// beside "Bridging"
+	bridging: { key: 'Ex-Lead Developer', value: orgOf('scribe-studio') },
+};
