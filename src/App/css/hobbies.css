@@ -20,11 +20,36 @@
 
 /* ---------- intro ---------- */
 .hb-intro {
+	position: relative;
+	isolation: isolate; /* keeps the helix (z-index -1) above the section's paper */
 	min-height: 100dvh;
 	padding: calc(var(--nav-h) + var(--spacing-regular)) var(--page-pad) var(--spacing-lg);
 	display: grid;
 	grid-template-rows: auto 1fr auto;
 	gap: var(--spacing-regular);
+}
+
+/* Frame helix (HobbiesHelix.js): texture, never content. The mask is an alpha fade, not a visible
+   gradient: it quiets the bands behind the headline and the lede (almost out on narrow screens). */
+.hb-helix {
+	--hb-head: 0.3;
+	--hb-band: 0.45;
+	--hb-foot: 0.35;
+
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	mask-image: linear-gradient(
+		to bottom,
+		rgb(0 0 0 / var(--hb-head)) 0 8%,
+		#000 18% 24%,
+		rgb(0 0 0 / var(--hb-band)) 38% 62%,
+		#000 74% 78%,
+		rgb(0 0 0 / var(--hb-foot)) 88%
+	);
 }
 
 .hb-tags {
@@ -640,6 +665,14 @@
 @media (width <= 600px) {
 	.hb-tags span:nth-child(2) {
 		display: none;
+	}
+}
+
+@media (width <= 650px) {
+	.hb-helix {
+		--hb-head: 0.2;
+		--hb-band: 0.08;
+		--hb-foot: 0.2;
 	}
 }
 

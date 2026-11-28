@@ -1,6 +1,7 @@
 import '../css/hobbies.css';
 import App from '../App';
 import LetterHover from '../components/LetterHover';
+import HobbiesHelix from '../components/HobbiesHelix';
 import { bezier, prefersReducedMotion } from '../utils/constants';
 
 // Hobbies (010–012). Three rooms, one interaction per kind of media:
@@ -21,7 +22,15 @@ const smooth = t => {
 	const x = clamp(t);
 	return x * x * (3 - 2 * x);
 };
+// Close to the shared bezier (0.76, 0, 0.24, 1): ease-in-out quart.
+const inOut = t => (t < 0.5 ? 8 * t ** 4 : 1 - (-2 * t + 2) ** 4 / 2);
 const pad = n => String(n).padStart(2, '0');
+const FINE_HOVER = '(hover: hover) and (pointer: fine)';
+// Helix: idle drift after the last scroll or pointer move, then it eases to a stop and the loop sleeps
+// (motion never runs on its own for more than 5 s).
+const DRIFT_HOLD = 2500;
+const DRIFT_FADE = 1500;
+const DRIFT_SPEED = 0.1; // rad/s
 const timecode = s => `00:00:${pad(Math.floor(s) % 60)}`;
 // A card is face down (its clip hidden) once its button reads pressed: set by scroll, by hand, or reduced motion.
 const faceDownBtn = btn => btn?.getAttribute('aria-pressed') === 'true';
@@ -39,6 +48,7 @@ export default class Hobbies {
 		this.last = performance.now();
 
 		this.rooms = [...this.el.querySelectorAll('[data-hb-room]')].map(el => this._room(el));
+		this.intro = this._intro(this.el.querySelector('.hb-intro'));
 		this.recButtons = [...this.el.querySelectorAll('[data-hb-rec]')];
 
 		if (!this.reduced) {
@@ -54,6 +64,11 @@ export default class Hobbies {
 
 		this._onResize = () => this._measure();
 		window.addEventListener('resize', this._onResize, { passive: true });
+		if (this.intro) {
+			window.addEventListener('scroll', () => this._nudge(), { passive: true });
+			// Labels are drawn in the mono face: redraw once it has loaded.
+			document.fonts?.ready.then(() => this._helixStill());
+		}
 		document.addEventListener('visibilitychange', () => {
 			this.rooms.forEach(r => this._syncClips(r));
 			if (!document.hidden) this._wake();
@@ -103,7 +118,51 @@ export default class Hobbies {
 		return room;
 	}
 
+	_intro(el) {
+		const canvas = el?.querySelector('[data-hb-helix]');
+		if (!canvas) return null;
+		const intro = {
+			el,
+			helix: new HobbiesHelix(canvas),
+			active: false,
+			top: 0,
+			vh: 1,
+			angle: null, // eased
+			drift: 0, // accumulated idle drift (rad)
+			tilt: 0.16,
+			px: 0, // pointer, -1..1, target and eased
+			py: 0,
+			tx: 0,
+			ty: 0,
+			grow: this.reduced ? 1 : 0,
+			revealAt: null,
+			input: 0, // time of the last scroll or pointer move
+		};
+		if (!this.reduced) {
+			el.addEventListener('pointermove', e => {
+				if (e.pointerType !== 'mouse' || !window.matchMedia(FINE_HOVER).matches) return;
+				intro.tx = (e.clientX / window.innerWidth) * 2 - 1;
+				intro.ty = (e.clientY / window.innerHeight) * 2 - 1;
+				this._nudge();
+			});
+			el.addEventListener('pointerleave', () => {
+				intro.tx = 0;
+				intro.ty = 0;
+				this._nudge();
+			});
+		}
+		return intro;
+	}
+
 	_measure() {
+		if (this.intro) {
+			const { el, helix } = this.intro;
+			// Layout reads happen here (load and resize), never in the loop.
+			this.intro.top = el.getBoundingClientRect().top + window.scrollY;
+			this.intro.vh = window.innerHeight || 1;
+			helix.resize(el.clientWidth, el.clientHeight, Math.min(2, window.devicePixelRatio || 1));
+			this._helixStill();
+		}
 		this.rooms.forEach(r => {
 			if (r.mode === 'film') {
 				// Frames can differ in width (each follows its media), so centre on measured positions
@@ -141,6 +200,11 @@ export default class Hobbies {
 		// Run the loop only for rooms on screen.
 		const active = new IntersectionObserver(entries =>
 			entries.forEach(e => {
+				if (this.intro && e.target === this.intro.el) {
+					this.intro.active = e.isIntersecting;
+					this._wake();
+					return;
+				}
 				const room = this.rooms.find(r => r.el === e.target);
 				room.active = e.isIntersecting;
 				// Both ways: leaving pauses the room's clip, coming back resumes it (the frame or card in
@@ -150,6 +214,7 @@ export default class Hobbies {
 			})
 		);
 		this.rooms.forEach(r => active.observe(r.el));
+		if (this.intro) active.observe(this.intro.el);
 
 		// Attach clip sources a screen ahead (markup ships them as data-src, so nothing downloads at load).
 		const near = new IntersectionObserver(
@@ -226,6 +291,10 @@ export default class Hobbies {
 	_reveal(target) {
 		if (this.reduced) return;
 		target.classList.add('is-revealed');
+		if (this.intro && target === this.intro.el) {
+			this.intro.revealAt = performance.now();
+			this._nudge();
+		}
 		const letters = target.querySelectorAll('.hb-l');
 		letters.forEach((l, i) => {
 			l.animate([{ transform: 'translateY(105%)' }, { transform: 'translateY(0)' }], {
@@ -252,7 +321,7 @@ export default class Hobbies {
 
 	_wake() {
 		if (this.reduced || this.raf || document.hidden) return;
-		if (!this.rooms.some(r => r.active)) return;
+		if (!this.rooms.some(r => r.active) && !this.intro?.active) return;
 		this.raf = requestAnimationFrame(t => this._tick(t));
 	}
 
@@ -261,6 +330,7 @@ export default class Hobbies {
 		const dt = Math.min(0.1, (now - this.last) / 1000);
 		this.last = now;
 		let busy = false;
+		if (this.intro?.active) busy = this._helix(now, dt) || busy;
 		this.rooms.forEach(r => {
 			if (!r.active) return;
 			const p = this._progress(r.el);
@@ -271,6 +341,52 @@ export default class Hobbies {
 			busy = true;
 		});
 		if (busy) this._wake();
+	}
+
+	// ---- helix (intro background) ----
+
+	// A scroll or pointer move restarts the idle drift and wakes the loop.
+	_nudge() {
+		if (!this.intro || this.reduced) return;
+		this.intro.input = performance.now();
+		if (this.intro.active) this._wake();
+	}
+
+	// Reduced motion (or before the loop runs): one still pose.
+	_helixStill() {
+		if (!this.intro) return;
+		const it = this.intro;
+		it.helix.key = '';
+		if (this.reduced) it.helix.draw({ angle: 0.6, tilt: 0.16, grow: 1 });
+		else this._wake();
+	}
+
+	// Returns true while anything is still moving, so the loop can sleep once the helix settles.
+	_helix(now, dt) {
+		const it = this.intro;
+		// Scroll sets the turn (derived, not accumulated), the pointer adds yaw and tilt.
+		const p = clamp((window.scrollY - it.top) / it.vh, -1.2, 1.2);
+		const idle = now - it.input;
+		const drift = DRIFT_SPEED * (1 - smooth((idle - DRIFT_HOLD) / DRIFT_FADE));
+		it.drift += drift * dt;
+		it.px += (it.tx - it.px) * 0.06;
+		it.py += (it.ty - it.py) * 0.06;
+		const target = it.drift + p * 1.6 + it.px * 0.35;
+		it.angle = it.angle === null ? target : it.angle + (target - it.angle) * 0.12;
+		const tiltTo = 0.16 + it.py * 0.18;
+		it.tilt += (tiltTo - it.tilt) * 0.12;
+		const g = it.revealAt === null ? 0 : clamp((now - it.revealAt) / 1100);
+		it.grow = inOut(g);
+		it.helix.draw({ angle: it.angle, tilt: it.tilt, grow: it.grow });
+
+		const settled =
+			drift < 1e-4 &&
+			Math.abs(target - it.angle) < 1e-4 &&
+			Math.abs(tiltTo - it.tilt) < 1e-4 &&
+			Math.abs(it.tx - it.px) < 1e-3 &&
+			Math.abs(it.ty - it.py) < 1e-3 &&
+			(g === 1 || it.revealAt === null);
+		return !settled;
 	}
 
 	_progress(track) {
