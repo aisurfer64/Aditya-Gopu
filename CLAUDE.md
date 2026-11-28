@@ -35,11 +35,16 @@ npm run preview
 
 ## Claude skills in this repo
 
-`.claude/skills/` is committed so every cloud session gets them: the GSAP skills (installed via `npx skills add`, tracked in `skills-lock.json`), `frontend-design`, `impeccable` (manual copy, so its design hook/subagents are not enabled), and four from MengTo/Skills (`cinematic-scroll-storytelling`, `staggered-word-reveal`, `masked-reveal`, `marquee-loop`), plus `web-design-guidelines` from `vercel-labs/agent-skills` (installed with `npx skills add vercel-labs/agent-skills -s web-design-guidelines -a claude-code --copy`; only the Design skill of that repo is installed, since its React and Vercel-deploy skills don't apply to this vanilla-JS, GitHub Pages site).
+`.claude/skills/` is committed so every cloud session gets them: the GSAP skills (installed via `npx skills add`, tracked in `skills-lock.json`), `frontend-design`, `impeccable` (manual copy, so its design hook/subagents are not enabled), and four from MengTo/Skills (`cinematic-scroll-storytelling`, `staggered-word-reveal`, `masked-reveal`, `marquee-loop`), plus `web-design-guidelines` from `vercel-labs/agent-skills` (installed with `npx skills add vercel-labs/agent-skills -s web-design-guidelines -a claude-code --copy`; only the Design skill of that repo is installed, since its React and Vercel-deploy skills don't apply to this vanilla-JS, GitHub Pages site), and four from `addyosmani/web-quality-skills` (`performance`, `core-web-vitals`, `accessibility`, `seo`; installed with `-s <name> -a claude-code --copy`; its `best-practices` and `web-quality-audit` skills are not installed).
 
 ### Mapping a change (owner requirement)
 
 In the **initial mapping of every change**, before editing, use the `web-design-guidelines` skill: read `.claude/skills/web-design-guidelines/references/command.md` and check the files the change will touch (`src/index.html`, `partials/`, `src/App/css/`, and the JS that builds markup) against it. Fold the relevant findings into the plan and the change itself. Pre-existing issues outside the change's scope are reported, not fixed, unless asked.
+
+Also pull in the matching skill whenever the change touches its area, so the mapping covers it up front:
+- `performance` / `core-web-vitals`: animation or scroll code (rAF loops, Lenis), images, video, live-site embeds (`Embed.js`), fonts, or anything that moves LCP/CLS/INP.
+- `accessibility`: the nav, the detail overlay (focus, `inert`, Escape, keyboard), accordions, or any new interactive element or media.
+- `seo`: `partials/title.html`, meta/Open Graph tags, headings, or page structure.
 
 Where the guidelines conflict with this project, the project wins:
 - `DESIGN.md` beats visual rules (paper-and-ink look, no cards/shadows/radius, one orange accent).
