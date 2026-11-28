@@ -35,4 +35,13 @@ npm run preview
 
 ## Claude skills in this repo
 
-`.claude/skills/` is committed so every cloud session gets them: the GSAP skills (installed via `npx skills add`, tracked in `skills-lock.json`), `frontend-design`, `impeccable` (manual copy, so its design hook/subagents are not enabled), and four from MengTo/Skills (`cinematic-scroll-storytelling`, `staggered-word-reveal`, `masked-reveal`, `marquee-loop`).
+`.claude/skills/` is committed so every cloud session gets them: the GSAP skills (installed via `npx skills add`, tracked in `skills-lock.json`), `frontend-design`, `impeccable` (manual copy, so its design hook/subagents are not enabled), and four from MengTo/Skills (`cinematic-scroll-storytelling`, `staggered-word-reveal`, `masked-reveal`, `marquee-loop`), plus `web-design-guidelines` from `vercel-labs/agent-skills` (installed with `npx skills add vercel-labs/agent-skills -s web-design-guidelines -a claude-code --copy`; only the Design skill of that repo is installed, since its React and Vercel-deploy skills don't apply to this vanilla-JS, GitHub Pages site).
+
+### Mapping a change (owner requirement)
+
+In the **initial mapping of every change**, before editing, use the `web-design-guidelines` skill: read `.claude/skills/web-design-guidelines/references/command.md` and check the files the change will touch (`src/index.html`, `partials/`, `src/App/css/`, and the JS that builds markup) against it. Fold the relevant findings into the plan and the change itself. Pre-existing issues outside the change's scope are reported, not fixed, unless asked.
+
+Where the guidelines conflict with this project, the project wins:
+- `DESIGN.md` beats visual rules (paper-and-ink look, no cards/shadows/radius, one orange accent).
+- Owner-supplied copy in `utils/content.js` stays verbatim: the skill's copy and typography rules (Title Case, numerals, second person, `…`) apply to UI chrome strings only.
+- Rules written for React/Next (`onKeyDown` props, `htmlFor`, hydration, `virtua`, nuqs) don't apply; use the plain-DOM equivalent or skip them.
