@@ -65,12 +65,36 @@
       "skillPath": "skills/gsap-utils/SKILL.md",
       "computedHash": ""
     },
+    "horizontal-scroll-scenes": {
+      "source": "MengTo/Skills",
+      "commit": "3a8517e09e9a258a8b8a1dfdb71579abe75f1c22",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/horizontal-scroll-scenes/SKILL.md",
+      "computedHash": "9cf02cafc289138483d3744b9daf98583bd9b1ffdd3a2ab2ab893f2ca92b8ef2",
+      "installMode": "copy"
+    },
     "performance": {
       "source": "addyosmani/web-quality-skills",
       "commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
       "sourceType": "github",
       "skillPath": "skills/performance/SKILL.md",
       "computedHash": "06902ebc4a8b91bfb8d1a99a03f186f0535b03d1a776ef751206104ef9b86c4c",
+      "installMode": "copy"
+    },
+    "prototype": {
+      "source": "emilkowalski/skills",
+      "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
+      "sourceType": "github",
+      "skillPath": "skills/prototype/SKILL.md",
+      "computedHash": "00fb13a91dbb746e2be91ae4dd67c4cc1f9907351f2d404a0cc6c849be1ebd95",
+      "installMode": "copy"
+    },
+    "scroll-scrubbed-visual-sequence": {
+      "source": "MengTo/Skills",
+      "commit": "3a8517e09e9a258a8b8a1dfdb71579abe75f1c22",
+      "sourceType": "github",
+      "skillPath": "agent-skills/web-design/scroll-scrubbed-visual-sequence/SKILL.md",
+      "computedHash": "59f4790741896332dbf7580d65c19bc53d31dd1ffc093162d00efc04fc3222a2",
       "installMode": "copy"
     },
     "seo": {

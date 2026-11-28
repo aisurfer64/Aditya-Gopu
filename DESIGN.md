@@ -148,7 +148,7 @@ A two-tone paper-and-ink palette with a single orange accent. Nothing else carri
 
 ## Layout
 
-A full-bleed, sticky-stacked vertical sequence: loading screen → About → scattered media → Work title → Work ledger → Projects (four sticky panels, each opening a full-screen detail page) → Awards → Contact. Sections are mostly `100dvh`, padded by `--page-pad` (`clamp(14px, 1.8vw, 28px)`). Project rows centre in a max width of `165dvh`. The scattered media section runs on a 60-column grid.
+A full-bleed, sticky-stacked vertical sequence: loading screen → About → scattered media → Work title → Work ledger → Projects (four sticky panels, each opening a full-screen detail page) → Awards → Hobbies (three tall rooms with sticky stages) → Contact. Sections are mostly `100dvh`, padded by `--page-pad` (`clamp(14px, 1.8vw, 28px)`). Project rows centre in a max width of `165dvh`. The scattered media section runs on a 60-column grid.
 
 Spacing is a short ladder: 8 / 16 / 24 / 48 / 80 / 120px. Rhythm comes from whitespace and from the gap between tiers, not from dividers or containers. Breakpoints used: 1250px (nav collapses to flex, cursor hidden, label drops to 14px), 1080px, 767px and 750px (mobile menu), 576px.
 
@@ -241,3 +241,13 @@ Both sections are held to the Awards bar: depth, scroll-coupled lerped motion an
 - **Projects** are sticky panels whose index strips accumulate under the nav; the covered panel recedes in perspective. Media tilts toward the pointer (perspective(1000px), up to 12deg) and the cursor dot becomes an ink "Open" disc over it.
 - **Detail page** grows from the thumbnail on the shared `bezier`, stages display type per letter and serif lines through masks, and turns between projects with an ink band and star. Escape, Close, Prev/Next, arrows and the back button all work.
 - Easing: big moves and reveals use the site's shared in-out `bezier` (matches Awards/About); micro-interactions use power3/power4 out.
+
+## Hobbies
+
+Personal content, so the register is warmer and looser, but with the same tokens: a serif sentence on every room, cards fanned at a slight angle, a film strip's sprockets, no new colours or fonts.
+
+- **One interaction per kind of media.** Photos (Viola) live in a rolodex: the front card tips forward on its bottom hinge while numbered tabs wait behind. Clips (Gym) run on a 35mm strip pulled through a fixed viewfinder gate: frames settle in the gate and only that one plays. Mixed media (Tennis) is a hand of flip cards that turn over in sequence, or by hand, to a serif story on the back.
+- **Accent.** Orange appears only as the REC dot (on the gate's HUD and on a playing clip's timecode). Everything else is paper and ink.
+- **Hard edges only.** The sprocket rows are a hard-edged repeating pattern like the hatch, not a gradient. Empty media shows the 45° hatch with a small mono label.
+- **Labels.** `(010)–(012)` continue the site's index; frame edges read `011 ▸ 03A`; counters are `03 / 06 +`.
+- **Motion.** Scroll-derived and eased (lerp ~0.14–0.16); reveals use the shared `bezier` (letters 900ms with a 40ms stagger, text 800ms). Reduced motion: still layouts, nothing animates, clips get native controls.

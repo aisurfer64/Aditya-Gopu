@@ -208,3 +208,83 @@ export const heroLabels = {
 	// beside "Bridging"
 	bridging: { key: 'Ex-Lead Developer', value: orgOf('scribe-studio') },
 };
+
+// ---------------------------------------------------------------------------------------------------
+// Hobbies (010–012), between Awards and Contact. Each hobby is one "room" whose interaction matches its
+// media: Viola (photos) = rolodex, Gym (clips) = 35mm strip through a gate, Tennis (both) = flip cards.
+// ALL COPY BELOW IS PLACEHOLDER until the owner writes it: `pending: true` renders a visible
+// "(Copy to come)" marker. Never invent facts about the owner's hobbies.
+// Media: set `src` (and `poster` for clips, `w`/`h` for photos) to switch a placeholder frame to the real
+// thing; leave `src: null` to keep the hatched placeholder. Clips must be short, muted-safe loops.
+// The number of items in `media` sets each room's scroll length; add or remove freely.
+const PENDING_STORY = 'Placeholder: the moment behind this one, in a sentence.';
+const photo = alt => ({ type: 'photo', src: null, w: null, h: null, alt });
+const clip = alt => ({ type: 'clip', src: null, poster: null, alt });
+
+export const hobbiesIntro = {
+	text: 'Placeholder: a line or two on life away from the work.',
+	pending: true,
+};
+
+const hobbyList = [
+	{
+		id: '010',
+		slug: 'viola',
+		name: 'Viola',
+		kind: 'Photos',
+		mode: 'rolodex',
+		copy: 'Placeholder: two or three sentences on playing viola, in your own words.',
+		pending: true,
+		media: Array.from({ length: 6 }, (_, i) => photo(`Viola, photo ${i + 1} (description to come)`)),
+	},
+	{
+		id: '011',
+		slug: 'gym',
+		name: 'Gym',
+		kind: 'Clips · muted',
+		mode: 'film',
+		copy: 'Placeholder: two or three sentences on training, in your own words.',
+		pending: true,
+		media: Array.from({ length: 6 }, (_, i) => clip(`Gym, clip ${i + 1} (description to come)`)),
+	},
+	{
+		id: '012',
+		slug: 'tennis',
+		name: 'Tennis',
+		kind: 'Clips + photos',
+		mode: 'cards',
+		copy: 'Placeholder: two or three sentences on tennis, in your own words.',
+		pending: true,
+		media: [
+			{ ...photo('Tennis, photo 1 (description to come)'), story: PENDING_STORY, storyPending: true },
+			{ ...clip('Tennis, clip 1 (description to come)'), story: PENDING_STORY, storyPending: true },
+			{ ...photo('Tennis, photo 2 (description to come)'), story: PENDING_STORY, storyPending: true },
+			{ ...clip('Tennis, clip 2 (description to come)'), story: PENDING_STORY, storyPending: true },
+			{ ...photo('Tennis, photo 3 (description to come)'), story: PENDING_STORY, storyPending: true },
+		],
+	},
+];
+
+const pad2 = n => String(n).padStart(2, '0');
+
+// Derived fields the templates need (Handlebars has no helpers here): zero-padded numbers, refs, flags.
+export const hobbies = hobbyList.map(h => ({
+	...h,
+	letters: [...h.name],
+	count: pad2(h.media.length),
+	isRolodex: h.mode === 'rolodex',
+	isFilm: h.mode === 'film',
+	isCards: h.mode === 'cards',
+	hasClips: h.media.some(m => m.type === 'clip'),
+	media: h.media.map((m, i) => ({
+		...m,
+		n: pad2(i + 1),
+		ref: `(${h.id})-${pad2(i + 1)}`,
+		edge: `${h.id} ▸ ${pad2(i + 1)}A`,
+		tab: i % 3,
+		isClip: m.type === 'clip',
+		isPhoto: m.type === 'photo',
+	})),
+}));
+
+export const hobbiesRange = `(${hobbies[0].id} — ${hobbies[hobbies.length - 1].id})`;

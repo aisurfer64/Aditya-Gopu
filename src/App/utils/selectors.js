@@ -5,5 +5,6 @@ export const selectors = {
 	workLedger: document.getElementById('work-ledger'),
 	projects: document.getElementById('projects'),
 	awards: document.getElementById('awards'),
+	hobbies: document.getElementById('hobbies'),
 	contact: document.getElementById('contact'),
 };

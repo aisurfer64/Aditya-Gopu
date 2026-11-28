@@ -7,6 +7,7 @@ import Scattered from './sections/Scattered';
 import Work from './sections/Work';
 import Projects from './sections/Projects';
 import Awards from './sections/Awards';
+import Hobbies from './sections/Hobbies';
 import Contact from './sections/Contact';
 import Navbar from './components/Navbar';
 import Overlay from './components/Overlay';
@@ -39,6 +40,7 @@ export default class App {
 		this.overlay = new Overlay();
 		this.projects = new Projects(this.dom.projects);
 		this.awards = new Awards(this.dom.awards);
+		this.hobbies = new Hobbies(this.dom.hobbies);
 		this.contact = new Contact(this.dom.contact);
 		this.navbar = new Navbar();
 		this.loading = new Loading();

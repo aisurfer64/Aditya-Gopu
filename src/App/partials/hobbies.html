@@ -1,0 +1,104 @@
+{{!-- Hobbies (010–012). Copy and media live in content.js (hobbies, hobbiesIntro). Each hobby is a "room":
+	a tall track with a sticky stage, driven by Hobbies.js. Interaction per media: rolodex (photos),
+	film strip (clips), flip cards (clips + photos). Reduced motion turns every room into a static layout. --}}
+<section id="hobbies" class="hobbies" aria-labelledby="hobbies-title">
+	<header class="hb-intro" data-hb-reveal>
+		<div class="hb-tags">
+			<span>{{hobbiesRange}}</span>
+			<span>Off the clock</span>
+			<span>Keep scrolling +</span>
+		</div>
+		<h2 id="hobbies-title" class="hb-title" aria-label="Hobbies">
+			<span class="hb-letters" aria-hidden="true" data-hb-letters><span class="hb-l">H</span><span class="hb-l">o</span><span class="hb-l">b</span><span class="hb-l">b</span><span class="hb-l">i</span><span class="hb-l">e</span><span class="hb-l">s</span></span>
+		</h2>
+		<div class="hb-lede">
+			<p class="hb-serif hb-rise">{{hobbiesIntro.text}}</p>
+			{{#if hobbiesIntro.pending}}<span class="hb-todo hb-rise">(Copy to come)</span>{{/if}}
+		</div>
+	</header>
+
+	{{#each hobbies}}
+	<article class="hb-room hb-room--{{mode}}" id="hobbies-{{slug}}" data-hb-room="{{mode}}" style="--n: {{media.length}}" aria-labelledby="hb-name-{{slug}}">
+		<div class="hb-stage" data-hb-reveal>
+			<div class="hb-text">
+				<span class="hb-idx hb-rise">({{id}})</span>
+				<h3 id="hb-name-{{slug}}" class="hb-name" aria-label="{{name}}">
+					<span class="hb-letters" aria-hidden="true" data-hb-letters>{{#each letters}}<span class="hb-l">{{this}}</span>{{/each}}</span>
+				</h3>
+				<p class="hb-serif hb-rise">{{copy}}</p>
+				{{#if pending}}<span class="hb-todo hb-rise">(Copy to come)</span>{{/if}}
+				<p class="hb-meta hb-rise">
+					<span>{{kind}}</span>
+					<span><b data-hb-count>01</b> / {{count}} +</span>
+				</p>
+			</div>
+
+			<div class="hb-obj">
+				{{#if isRolodex}}
+				<div class="hb-rolo">
+					<ol class="hb-cards" data-hb-cards>
+						{{#each media}}
+						<li class="hb-card">
+							<div class="hb-card-face">
+								<span class="hb-tab" style="--t: {{tab}}">{{n}} / {{../count}}</span>
+								{{> hobby-media}}
+								<span class="hb-cap"><span>{{ref}}</span><span>{{n}} / {{../count}}</span></span>
+							</div>
+							<div class="hb-card-face hb-card-back hatch" aria-hidden="true"><span>{{ref}}</span></div>
+						</li>
+						{{/each}}
+					</ol>
+					<span class="hb-rod" aria-hidden="true"></span>
+				</div>
+				{{/if}}
+
+				{{#if isFilm}}
+				<div class="hb-film" data-hb-film>
+					<div class="hb-gate">
+						<i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>
+						<span class="hb-hud">
+							<span aria-hidden="true">FR <b data-hb-frame>01</b> / {{count}}</span>
+							<button class="hb-rec" type="button" aria-pressed="false" data-hb-rec><i aria-hidden="true"></i><span>Rec</span></button>
+						</span>
+					</div>
+					<ol class="hb-strip" data-hb-strip>
+						{{#each media}}
+						<li class="hb-frame">
+							{{> hobby-media}}
+							<span class="hb-edge" aria-hidden="true"><span>{{edge}}</span><span>{{#if isClip}}Poster frame{{else}}Still{{/if}}</span></span>
+						</li>
+						{{/each}}
+					</ol>
+				</div>
+				{{/if}}
+
+				{{#if isCards}}
+				<div class="hb-hand">
+					<ol class="hb-flips" data-hb-flips>
+						{{#each media}}
+						<li class="hb-flip">
+							<button class="hb-flip-btn" type="button" aria-pressed="false" aria-label="{{ref}}: turn the card for its story">
+								<span class="hb-flip-in">
+									<span class="hb-flip-face hb-flip-front">
+										{{> hobby-media}}
+										<span class="hb-flip-foot"><span>{{n}} / {{../count}}</span><span>+</span></span>
+									</span>
+									<span class="hb-flip-face hb-flip-back">
+										<span class="hb-idx">{{ref}}</span>
+										<span class="hb-serif">{{story}}</span>
+										{{#if storyPending}}<span class="hb-todo">(Copy to come)</span>{{/if}}
+										<span class="hb-flip-foot"><span>Turn back</span><span>+</span></span>
+									</span>
+								</span>
+							</button>
+						</li>
+						{{/each}}
+					</ol>
+				</div>
+				{{#if hasClips}}<button class="hb-rec hb-rec--inline" type="button" aria-pressed="false" data-hb-rec><i aria-hidden="true"></i><span>Rec</span></button>{{/if}}
+				{{/if}}
+			</div>
+		</div>
+	</article>
+	{{/each}}
+</section>

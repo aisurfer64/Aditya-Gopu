@@ -1,0 +1,348 @@
+import '../css/hobbies.css';
+import App from '../App';
+import LetterHover from '../components/LetterHover';
+import { bezier, prefersReducedMotion } from '../utils/constants';
+
+// Hobbies (010–012). Three rooms, one interaction per kind of media:
+//  - rolodex (Viola, photos): the front card tips forward on its bottom hinge, the rest wait in a receding stack.
+//  - film (Gym, clips): a 35mm strip is pulled through a fixed gate; frames settle in the gate, the one in it plays.
+//  - cards (Tennis, both): a fanned hand; cards turn over in turn as you scroll, or by hand (buttons).
+// Every room is a tall track with a sticky stage; its state is derived from scroll position each frame
+// (never accumulated), eased with the site's lerp. One rAF loop runs only while a room is on screen.
+// Not a Section subclass on purpose: Section locks the scroll to the section top on enter, which a
+// tall scrolling section must not do (Projects is built the same way).
+// Reduced motion: no loop, no hover, CSS turns each room into a still layout; clips get native controls.
+
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const smooth = t => {
+	const x = clamp(t);
+	return x * x * (3 - 2 * x);
+};
+const pad = n => String(n).padStart(2, '0');
+const timecode = s => `00:00:${pad(Math.floor(s) % 60)}`;
+
+export default class Hobbies {
+	constructor(element) {
+		this.el = element;
+		if (!this.el) return;
+
+		this.app = new App();
+		this.reduced = prefersReducedMotion();
+		this.paused = this.reduced; // clips roll unless reduced motion (then the visitor presses play)
+		this.raf = 0;
+		this.last = performance.now();
+
+		this.rooms = [...this.el.querySelectorAll('[data-hb-room]')].map(el => this._room(el));
+		this.recButtons = [...this.el.querySelectorAll('[data-hb-rec]')];
+
+		if (!this.reduced) {
+			this.el.classList.add('is-armed');
+			this.el.querySelectorAll('[data-hb-letters]').forEach(w => new LetterHover(w));
+		}
+
+		this._bindRec();
+		this._bindCards();
+		this._observe();
+		this._measure();
+		this._syncRec();
+
+		this._onResize = () => this._measure();
+		window.addEventListener('resize', this._onResize, { passive: true });
+		document.addEventListener('visibilitychange', () => {
+			this.rooms.forEach(r => this._syncClips(r));
+			if (!document.hidden) this._wake();
+		});
+	}
+
+	// ---- setup ------------------------------------------------------------
+
+	_room(el) {
+		const room = {
+			el,
+			mode: el.dataset.hbRoom,
+			count: el.querySelector('[data-hb-count]'),
+			clips: [...el.querySelectorAll('[data-clip]')].map(c => ({ el: c, video: c.querySelector('video'), tc: c.querySelector('.hb-tc b'), t: 0, live: false })),
+			active: false,
+			u: null,
+			current: -1,
+		};
+		if (room.mode === 'rolodex') room.cards = [...el.querySelectorAll('.hb-card')];
+		if (room.mode === 'film') {
+			room.film = el.querySelector('[data-hb-film]');
+			room.strip = el.querySelector('[data-hb-strip]');
+			room.frames = [...room.strip.children];
+			room.frameNo = el.querySelector('[data-hb-frame]');
+			room.x = null;
+		}
+		if (room.mode === 'cards') {
+			room.items = [...el.querySelectorAll('.hb-flip')].map(li => ({
+				li,
+				btn: li.querySelector('.hb-flip-btn'),
+				inner: li.querySelector('.hb-flip-in'),
+				clip: room.clips.find(c => li.contains(c.el)) || null,
+				manual: 0,
+				shown: 0,
+				lift: 0,
+				hover: false,
+				pressed: null,
+			}));
+		}
+		// Clip index per frame/card for the film and card rooms.
+		room.clipAt = i => {
+			const host = room.mode === 'film' ? room.frames[i] : room.items?.[i]?.li;
+			return host ? room.clips.find(c => host.contains(c.el)) || null : null;
+		};
+		return room;
+	}
+
+	_measure() {
+		this.rooms.forEach(r => {
+			if (r.mode === 'film') {
+				r.fw = r.frames[0]?.offsetWidth || 400;
+				r.gap = parseFloat(getComputedStyle(r.strip).columnGap) || 14;
+				r.pad0 = parseFloat(getComputedStyle(r.strip).paddingLeft) || 14;
+			}
+			if (r.mode === 'cards') {
+				r.cw = r.items[0]?.li.offsetWidth || 240;
+				r.handW = r.el.querySelector('.hb-hand')?.clientWidth || r.cw * 4;
+			}
+		});
+		this._wake();
+	}
+
+	_observe() {
+		// Reveal each stage (and the intro) once, as it arrives.
+		const reveal = new IntersectionObserver(
+			entries =>
+				entries.forEach(e => {
+					if (!e.isIntersecting) return;
+					reveal.unobserve(e.target);
+					this._reveal(e.target);
+				}),
+			{ threshold: 0.2 }
+		);
+		this.el.querySelectorAll('[data-hb-reveal]').forEach(t => reveal.observe(t));
+
+		// Run the loop only for rooms on screen.
+		const active = new IntersectionObserver(entries =>
+			entries.forEach(e => {
+				const room = this.rooms.find(r => r.el === e.target);
+				room.active = e.isIntersecting;
+				if (!room.active) this._syncClips(room);
+				this._wake();
+			})
+		);
+		this.rooms.forEach(r => active.observe(r.el));
+
+		// Attach clip sources a screen ahead (markup ships them as data-src, so nothing downloads at load).
+		const near = new IntersectionObserver(
+			entries =>
+				entries.forEach(e => {
+					if (!e.isIntersecting) return;
+					near.unobserve(e.target);
+					const room = this.rooms.find(r => r.el === e.target);
+					room.clips.forEach(c => this._attach(c));
+				}),
+			{ rootMargin: '100% 0px' }
+		);
+		this.rooms.forEach(r => r.clips.length && near.observe(r.el));
+	}
+
+	_attach(clip) {
+		const v = clip.video;
+		if (!v || !v.dataset.src) return;
+		v.src = v.dataset.src;
+		v.removeAttribute('data-src');
+		v.preload = 'metadata';
+		if (this.reduced) v.controls = true;
+	}
+
+	_bindRec() {
+		this.recButtons.forEach(b =>
+			b.addEventListener('click', () => {
+				this.paused = !this.paused;
+				this._syncRec();
+				this.rooms.forEach(r => this._syncClips(r));
+			})
+		);
+	}
+
+	_syncRec() {
+		this.recButtons.forEach(b => {
+			b.setAttribute('aria-pressed', String(this.paused));
+			b.setAttribute('aria-label', this.paused ? 'Play clips' : 'Pause clips');
+			b.querySelector('span').textContent = this.paused ? 'Paused' : 'Rec';
+		});
+	}
+
+	_bindCards() {
+		this.rooms
+			.filter(r => r.mode === 'cards')
+			.forEach(r =>
+				r.items.forEach(it => {
+					it.btn.addEventListener('click', () => {
+						it.manual = it.manual ? 0 : 1;
+						if (this.reduced) {
+							// No motion: the button simply swaps to the other face.
+							it.btn.setAttribute('aria-pressed', String(!!it.manual));
+							return;
+						}
+						this._wake();
+					});
+					const on = () => ((it.hover = true), this._wake());
+					const off = () => ((it.hover = false), this._wake());
+					it.btn.addEventListener('pointerenter', on);
+					it.btn.addEventListener('pointerleave', off);
+					it.btn.addEventListener('focus', on);
+					it.btn.addEventListener('blur', off);
+				})
+			);
+	}
+
+	// ---- reveal (site timing: shared bezier, 800–900ms, 40ms letter stagger) ----
+
+	_reveal(target) {
+		if (this.reduced) return;
+		target.classList.add('is-revealed');
+		const letters = target.querySelectorAll('.hb-l');
+		letters.forEach((l, i) => {
+			l.animate([{ transform: 'translateY(105%)' }, { transform: 'translateY(0)' }], {
+				duration: 900,
+				delay: i * 40,
+				easing: bezier,
+				fill: 'backwards',
+			});
+		});
+		target.querySelectorAll('.hb-rise').forEach((el, i) => {
+			el.animate(
+				[
+					{ clipPath: 'inset(0 0 100% 0)', transform: 'translateY(24px)' },
+					{ clipPath: 'inset(0 0 -10% 0)', transform: 'translateY(0)' },
+				],
+				{ duration: 800, delay: 200 + i * 80, easing: bezier, fill: 'backwards' }
+			);
+		});
+		// Unmask the letters once they have risen, so the hover can bring them forward unclipped.
+		setTimeout(() => target.classList.add('is-unmasked'), 900 + letters.length * 40);
+	}
+
+	// ---- loop ------------------------------------------------------------
+
+	_wake() {
+		if (this.reduced || this.raf || document.hidden) return;
+		if (!this.rooms.some(r => r.active)) return;
+		this.raf = requestAnimationFrame(t => this._tick(t));
+	}
+
+	_tick(now) {
+		this.raf = 0;
+		const dt = Math.min(0.1, (now - this.last) / 1000);
+		this.last = now;
+		let busy = false;
+		this.rooms.forEach(r => {
+			if (!r.active) return;
+			const p = this._progress(r.el);
+			if (r.mode === 'rolodex') this._rolodex(r, p);
+			if (r.mode === 'film') this._film(r, p);
+			if (r.mode === 'cards') this._cards(r, p);
+			this._timecodes(r, dt);
+			busy = true;
+		});
+		if (busy) this._wake();
+	}
+
+	_progress(track) {
+		const rect = track.getBoundingClientRect();
+		const span = rect.height - window.innerHeight;
+		return span > 0 ? clamp(-rect.top / span) : 0;
+	}
+
+	_count(r, i) {
+		if (r.current === i) return;
+		r.current = i;
+		r.count.textContent = pad(i + 1);
+		if (r.frameNo) r.frameNo.textContent = pad(i + 1);
+		this._syncClips(r);
+	}
+
+	_rolodex(r, p) {
+		const n = r.cards.length;
+		const target = clamp(p * (n - 1 + 0.8) - 0.4, 0, n - 1);
+		r.u = r.u === null ? target : r.u + (target - r.u) * 0.14;
+		r.cards.forEach((c, k) => {
+			const f = clamp(r.u - k);
+			const d = Math.max(0, k - r.u); // waiting: up and back
+			const done = Math.max(0, r.u - k - 1); // turned: a slim pile in front
+			c.style.transform = `translate3d(0, ${(-d * 18 + done * 3).toFixed(1)}px, ${(-d * 52 + done * 2).toFixed(1)}px) rotateX(${(-f * 102).toFixed(2)}deg)`;
+			c.style.opacity = d > 3.5 || done > 2.5 ? 0 : 1;
+			c.style.zIndex = String(100 - k);
+		});
+		this._count(r, Math.min(n - 1, Math.floor(r.u + 0.5)));
+	}
+
+	_film(r, p) {
+		const n = r.frames.length;
+		// Frames settle in the gate (a plateau around each index), then the strip winds on.
+		const raw = clamp(p * (n - 1 + 0.6) - 0.3, 0, n - 1);
+		const k = Math.floor(raw);
+		const u = Math.min(n - 1, k + smooth((raw - k - 0.25) / 0.5));
+		const step = r.fw + r.gap;
+		const target = r.film.clientWidth / 2 - (r.pad0 + u * step + r.fw / 2);
+		r.x = r.x === null ? target : r.x + (target - r.x) * 0.16;
+		r.strip.style.transform = `translate3d(${r.x.toFixed(1)}px, 0, 0)`;
+		this._count(r, Math.round(u));
+	}
+
+	_cards(r, p) {
+		const n = r.items.length;
+		let next = n; // the first card still face up is the one "in hand"
+		// Fan spacing: overlap 28% of a card, tighter if the hand would not fit its column.
+		const spread = Math.min(r.cw * 0.72, (r.handW - r.cw * 1.2) / Math.max(1, n - 1));
+		r.items.forEach((it, k) => {
+			const pos = k - (n - 1) / 2;
+			let f = smooth(clamp(p * (n + 0.6) - k - 0.3));
+			if (it.manual) f = 1 - f;
+			it.shown += (f - it.shown) * 0.16;
+			it.lift += ((it.hover ? 1 : 0) - it.lift) * 0.2;
+			if (it.shown < 0.5 && next === n) next = k;
+			it.li.style.transform = `translate(-50%, -50%) translate3d(${(pos * spread).toFixed(1)}px, ${(Math.abs(pos) * 16 - it.lift * 16).toFixed(1)}px, ${(it.lift * 40).toFixed(1)}px) rotate(${(pos * 5).toFixed(2)}deg)`;
+			// Turned cards lie on top (the latest story readable); unturned ones stack with the next card uppermost.
+			it.li.style.zIndex = String(it.hover ? 200 : it.shown > 0.5 ? 100 + k : 50 - k);
+			it.inner.style.transform = `rotateY(${(it.shown * 180).toFixed(2)}deg)`;
+			const pressed = it.shown > 0.5;
+			if (pressed !== it.pressed) {
+				it.pressed = pressed;
+				it.btn.setAttribute('aria-pressed', String(pressed));
+			}
+		});
+		this._count(r, Math.min(n - 1, next));
+	}
+
+	// ---- clips -------------------------------------------------------------
+
+	// One clip plays at a time per room: the frame in the gate, or the card in hand.
+	_syncClips(r) {
+		const liveClip = r.mode === 'rolodex' ? null : r.clipAt(r.current);
+		r.clips.forEach(c => {
+			const live = !this.reduced && c === liveClip && r.active && !this.paused && !document.hidden;
+			c.live = live;
+			c.el.classList.toggle('is-live', live);
+			const v = c.video;
+			if (!v || !v.currentSrc) return;
+			if (live) v.play().catch(() => {});
+			else v.pause();
+		});
+		const rolling = this.rooms.some(room => room.clips.some(c => c.live));
+		this.recButtons.forEach(b => b.classList.toggle('is-rolling', rolling));
+	}
+
+	_timecodes(r, dt) {
+		r.clips.forEach(c => {
+			if (!c.live || !c.tc) return;
+			if (c.video && c.video.currentSrc) c.t = c.video.currentTime;
+			else c.t += dt; // placeholder frame: a running counter stands in for the clip
+			const text = timecode(c.t);
+			if (c.tc.textContent !== text) c.tc.textContent = text;
+		});
+	}
+}

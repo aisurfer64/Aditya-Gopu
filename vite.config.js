@@ -1,6 +1,6 @@
 import { resolve } from 'path';
 import handlebars from 'vite-plugin-handlebars';
-import { work, projects, heroLabels } from './src/App/utils/content.js';
+import { work, projects, heroLabels, hobbies, hobbiesIntro, hobbiesRange } from './src/App/utils/content.js';
 
 export default {
 	root: 'src/',
@@ -17,7 +17,7 @@ export default {
 	plugins: [
 		handlebars({
 			partialDirectory: resolve(__dirname, 'src/App/partials'),
-			context: { work, projects, heroLabels },
+			context: { work, projects, heroLabels, hobbies, hobbiesIntro, hobbiesRange },
 		}),
 	],
 };

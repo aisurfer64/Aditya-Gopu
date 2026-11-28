@@ -1,0 +1,12 @@
+<span class="hb-media{{#if isClip}} hb-media--clip{{/if}}"{{#if isClip}} data-clip{{/if}}>
+	{{#if src}}
+		{{#if isClip}}
+			<video class="hb-video" muted loop playsinline preload="none" poster="{{poster}}" data-src="{{src}}" aria-label="{{alt}}"></video>
+		{{else}}
+			<img class="hb-img" src="{{src}}" alt="{{alt}}" width="{{w}}" height="{{h}}" loading="lazy" decoding="async" />
+		{{/if}}
+	{{else}}
+		<span class="hb-ph hatch" role="img" aria-label="{{alt}}"><span class="hb-ph-kind">{{#if isClip}}Clip · muted loop{{else}}Photo{{/if}}</span></span>
+	{{/if}}
+	{{#if isClip}}<span class="hb-tc" aria-hidden="true"><i></i><b>00:00:00</b></span>{{/if}}
+</span>
