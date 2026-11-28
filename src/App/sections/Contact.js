@@ -1,5 +1,6 @@
 import '../css/contact.css';
 import Section from '../components/Section';
+import PointerTilt from '../components/PointerTilt';
 import { desktop, elementOptions, pageFrames } from '../utils/constants';
 import { setContactAnimated } from '../utils/state';
 
@@ -15,6 +16,7 @@ export default class Contact extends Section {
 
 		this._bindBackButton();
 		this._bindMouseEnter();
+		this._bindImageTilt();
 	}
 
 	_initElements() {
@@ -40,6 +42,12 @@ export default class Contact extends Section {
 		this.element.addEventListener('mouseleave', () => {
 			this.mouse.style.background = 'var(--orange)';
 		});
+	}
+
+	_bindImageTilt() {
+		const host = this.element.querySelector('.contact-tilt');
+		const card = this.element.querySelector('.contact-tilt__card');
+		if (host && card) this.tilt = new PointerTilt(host, card);
 	}
 
 	_setInitialState() {

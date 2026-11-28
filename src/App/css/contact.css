@@ -80,21 +80,31 @@
 	flex-direction: column;
 	gap: var(--spacing-xs);
 
-	width: clamp(105px, min(11vw, 22dvh), 195px);
+	/* A 2:1 cheque, wide enough to read: a third of the viewport, never taller than ~28dvh. */
+	width: min(100%, clamp(240px, 30vw, 600px), 56dvh);
 	margin-left: auto;
 }
 
+/* Pointer host (never moves) and the element PointerTilt transforms. */
+.contact-tilt,
+.contact-tilt__card {
+	display: block;
+	width: 100%;
+}
+
 .contact-image-bg {
+	display: block;
 	background: var(--white);
 	overflow: hidden;
 	width: 100%;
-	aspect-ratio: 3 / 4;
+	aspect-ratio: 2 / 1;
 }
 
 .contact-image {
+	display: block;
 	width: 100%;
 	height: 100%;
-	aspect-ratio: 3 / 4;
+	aspect-ratio: 2 / 1;
 	object-fit: cover;
 	object-position: center;
 }
@@ -103,9 +113,16 @@
 	background: transparent;
 }
 
-.contact-lower__image div {
+.contact-link {
 	display: flex;
 	justify-content: space-between;
+}
+
+/* The cheque and its label read as one control: hovering the cheque draws the label's underline. */
+@media (hover: hover) and (pointer: fine) {
+	.contact-lower__image:hover .contact-link__text::after {
+		scale: 1 1;
+	}
 }
 
 .contact-header,
@@ -144,7 +161,19 @@
 
 	.contact-lower__image {
 		grid-row: 2;
-		width: clamp(92px, 16dvh, 145px);
+		width: clamp(200px, 46vw, 380px);
+	}
+}
+
+/* Phones: the date is never revealed here (Contact.js animates only the mobile spans), so the cheque takes the full row. */
+@media (width <= 649px) {
+	.contact-date {
+		display: none;
+	}
+
+	.contact-lower__image {
+		grid-column: 1 / -1;
+		width: 100%;
 	}
 }
 
