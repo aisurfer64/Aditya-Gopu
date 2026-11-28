@@ -249,6 +249,8 @@ Personal content, so the register is warmer and looser, but with the same tokens
 - **One interaction per kind of media.** Photos (Viola) live in a rolodex: the front card tips forward on its bottom hinge while numbered tabs wait behind. Clips (Gym) run on a 35mm strip pulled through a fixed viewfinder gate: frames settle in the gate and only that one plays. Mixed media (Tennis) is a hand of flip cards that turn over in sequence, or by hand, to a serif story on the back.
 - **Accent.** Orange appears only as the REC dot (on the gate's HUD and on a playing clip's timecode). Everything else is paper and ink.
 - **Hard edges only.** The sprocket rows are a hard-edged repeating pattern like the hatch, not a gradient. Empty media shows the 45° hatch with a small mono label.
+- **Rolodex photos are mounted, not cropped.** Each photo sits whole on its (uniform) card with paper around it and a hairline edge, like a print on an index card.
+- **Arrival rest and resting points.** The rolodex and the film strip hold their first item (and play it, for a clip) for most of a screen when the room arrives, and every item comes to rest upright / centred before the next one moves.
 - **Film frames follow their media.** The strip has a fixed height; each frame takes its photo or clip's own proportions (phone-tall, or wide for a screenshot) with an even 14px gap, and the gate resizes to the frame inside it. Nothing is cropped.
 - **Labels.** `(010)–(012)` continue the site's index; frame edges read `011 ▸ 03A`; counters are `03 / 06 +`.
 - **Motion.** Scroll-derived and eased (lerp ~0.14–0.16); reveals use the shared `bezier` (letters 900ms with a 40ms stagger, text 800ms). Reduced motion: still layouts, nothing animates, clips get native controls.

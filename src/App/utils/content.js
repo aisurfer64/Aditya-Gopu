@@ -241,9 +241,53 @@ const hobbyList = [
 		name: 'Viola',
 		kind: 'Photos',
 		mode: 'rolodex',
-		copy: 'Placeholder: two or three sentences on playing viola, in your own words.',
-		pending: true,
-		media: Array.from({ length: 6 }, (_, i) => photo(`Viola, photo ${i + 1} (description to come)`)),
+		// Owner's copy, verbatim (2026-11-28).
+		copy: 'I’ve played viola since middle school. I made the advanced orchestra and got to compete against schools from across the state at Cedar Point. I spent a summer at Blue Lake Fine Arts Camp, joined the Oakland Youth Orchestras on my own outside of school, and I still play in my school’s symphony orchestra.',
+		pending: false,
+		// Order follows the copy: viola on stage, Cedar Point, Blue Lake (two), orchestra. Each photo is
+		// mounted whole on its card (no cropping), so the cards stay uniform whatever the photo's shape.
+		media: [
+			{
+				type: 'photo',
+				src: 'assets/hobbies/viola/viola-02-1600.webp',
+				srcset: 'assets/hobbies/viola/viola-02-800.webp 800w, assets/hobbies/viola/viola-02-1600.webp 1600w',
+				w: 1600,
+				h: 1200,
+				alt: 'Holding a viola on an empty stage among music stands.',
+			},
+			{
+				type: 'photo',
+				src: 'assets/hobbies/viola/viola-03-1600.webp',
+				srcset: 'assets/hobbies/viola/viola-03-800.webp 800w, assets/hobbies/viola/viola-03-1600.webp 1600w',
+				w: 1600,
+				h: 1157,
+				alt: 'The orchestra in matching pink shirts with its trophies in front of the Cedar Point sign.',
+			},
+			{
+				type: 'photo',
+				src: 'assets/hobbies/viola/viola-01-1600.webp',
+				srcset: 'assets/hobbies/viola/viola-01-800.webp 800w, assets/hobbies/viola/viola-01-1600.webp 1600w',
+				w: 1600,
+				h: 1200,
+				alt: 'Standing in front of the outdoor amphitheater at Blue Lake Fine Arts Camp.',
+			},
+			{
+				type: 'photo',
+				src: 'assets/hobbies/viola/viola-04-1600.webp',
+				srcset: 'assets/hobbies/viola/viola-04-800.webp 800w, assets/hobbies/viola/viola-04-1600.webp 1600w',
+				w: 1600,
+				h: 1608,
+				alt: 'Instrument cases resting on the ground among the pines at camp.',
+			},
+			{
+				type: 'photo',
+				src: 'assets/hobbies/viola/viola-05-1600.webp',
+				srcset: 'assets/hobbies/viola/viola-05-800.webp 800w, assets/hobbies/viola/viola-05-1600.webp 1569w',
+				w: 1569,
+				h: 1587,
+				alt: 'String players performing in an orchestra.',
+			},
+		],
 	},
 	{
 		id: '011',

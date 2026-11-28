@@ -235,6 +235,26 @@
 	height: 100%;
 }
 
+/* A real photo is mounted whole on its card, like a print on an index card: it shrinks to fit the
+   card in its own proportions (no crop) and keeps the hairline edge. Placeholders still fill the card. */
+.hb-card-face .hb-media:has(.hb-img) {
+	display: grid;
+	grid-template: minmax(0, 1fr) / minmax(0, 1fr); /* a definite cell, so the photo's max-height: 100% resolves */
+	place-items: center;
+	border: 0;
+	background: none;
+	overflow: visible;
+}
+
+.hb-card-face .hb-img {
+	width: auto;
+	height: auto;
+	max-width: 100%;
+	max-height: 100%;
+	border: var(--hb-hair);
+	background: var(--grey);
+}
+
 .hb-card-back {
 	transform: rotateX(180deg);
 	grid-template-rows: 1fr;
@@ -295,8 +315,10 @@
 }
 
 /* ---------- 011: film strip through a gate (full-bleed, text on a row above) ---------- */
-/* Extra 70dvh: the arrival rest on the first frame (Hobbies.js `r.lead`), so later frames keep their pacing. */
-.hb-room--film {
+/* Extra 70dvh (film strip and rolodex): the arrival rest on the first item (Hobbies.js `r.lead`),
+   so the later items keep their pacing. */
+.hb-room--film,
+.hb-room--rolodex {
 	height: calc(100dvh + var(--n) * 42dvh + 70dvh);
 }
 

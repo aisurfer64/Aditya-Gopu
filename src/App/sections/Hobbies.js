@@ -104,7 +104,9 @@ export default class Hobbies {
 				r.centers = r.frames.map(f => f.offsetLeft + f.offsetWidth / 2);
 				r.widths = r.frames.map(f => f.offsetWidth);
 				r.gw = null;
-				// Share of the track spent resting on the first frame (the CSS adds that much height).
+			}
+			if (r.mode === 'film' || r.mode === 'rolodex') {
+				// Share of the track spent resting on the first item on arrival (the CSS adds that much height).
 				const span = r.el.offsetHeight - window.innerHeight;
 				r.lead = span > 0 ? clamp((0.7 * window.innerHeight) / span, 0, 0.4) : 0;
 			}
@@ -273,7 +275,12 @@ export default class Hobbies {
 
 	_rolodex(r, p) {
 		const n = r.cards.length;
-		const target = clamp(p * (n - 1 + 0.8) - 0.4, 0, n - 1);
+		// Same pacing as the strip: an arrival rest on card 1, then each card stands upright for a while
+		// (a plateau around each index) before the next one tips forward.
+		const q = clamp((p - r.lead) / (1 - r.lead));
+		const raw = clamp(q * (n - 1 + 0.6) - 0.3, 0, n - 1);
+		const k0 = Math.floor(raw);
+		const target = Math.min(n - 1, k0 + smooth((raw - k0 - 0.25) / 0.5));
 		r.u = r.u === null ? target : r.u + (target - r.u) * 0.14;
 		r.cards.forEach((c, k) => {
 			const f = clamp(r.u - k);
