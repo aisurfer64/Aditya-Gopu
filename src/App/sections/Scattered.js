@@ -1,6 +1,9 @@
 import '../css/scattered.css';
 import Section from '../components/Section';
 
+// Share of the showcase section that must be on screen before its videos are fetched.
+const SHOWCASE_LOAD_RATIO = 0.05;
+
 export default class Scattered extends Section {
 	constructor(element) {
 		super(element);
@@ -180,7 +183,48 @@ export default class Scattered extends Section {
 		return this.intersectingVideos ? this.intersectingVideos.has(video) : true;
 	}
 
+	// The partial ships the video URLs as <source data-src>, so nothing downloads until this runs.
+	// Idempotent. preload "metadata" keeps the connection warm; play() then streams the rest.
+	_attachVideo(video) {
+		if (this.attachedVideos.has(video)) return;
+		this.attachedVideos.add(video);
+
+		const sources = video.querySelectorAll('source[data-src]');
+		if (sources.length === 0) return;
+
+		sources.forEach(source => {
+			source.src = source.dataset.src;
+			source.removeAttribute('data-src');
+		});
+		video.preload = 'metadata';
+		video.load();
+	}
+
+	_attachAllVideos() {
+		this.videos.forEach(video => this._attachVideo(video));
+	}
+
+	// All seven tiles sit on one pinned 100dvh screen, so the unit to watch is the section, not each tile.
+	// The About section is exactly one viewport tall, which puts this section's top edge on the fold at load,
+	// and an edge-touching target still reports isIntersecting. Hence the ratio check.
+	_observeShowcaseForLoading() {
+		this.loadObserver = new IntersectionObserver(
+			entries => {
+				const reached = entries.some(e => e.isIntersecting && e.intersectionRatio >= SHOWCASE_LOAD_RATIO);
+				if (!reached) return;
+
+				this.loadObserver.disconnect();
+				this.loadObserver = null;
+				this._attachAllVideos();
+				this._syncVideoPlayback();
+			},
+			{ threshold: SHOWCASE_LOAD_RATIO }
+		);
+		this.loadObserver.observe(this.element);
+	}
+
 	_playVideoSafely(video) {
+		this._attachVideo(video);
 		video.muted = true;
 		if (typeof video.play === 'function') {
 			const playPromise = video.play();
@@ -210,6 +254,7 @@ export default class Scattered extends Section {
 
 	_initVideoPlayback() {
 		this.intersectingVideos = new Set();
+		this.attachedVideos = new Set();
 
 		this.videos.forEach(video => {
 			video.muted = true;
@@ -268,6 +313,8 @@ export default class Scattered extends Section {
 		this.videos.forEach(video => {
 			this.videoObserver.observe(video);
 		});
+
+		this._observeShowcaseForLoading();
 	}
 
 	_handleVideoIntersect(entries) {
