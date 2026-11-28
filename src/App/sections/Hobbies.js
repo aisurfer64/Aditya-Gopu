@@ -1,7 +1,7 @@
 import '../css/hobbies.css';
 import App from '../App';
 import LetterHover from '../components/LetterHover';
-import HobbiesHelix from '../components/HobbiesHelix';
+import HobbiesSheet from '../components/HobbiesSheet';
 import { bezier, prefersReducedMotion } from '../utils/constants';
 
 // Hobbies (010–012). Three rooms, one interaction per kind of media:
@@ -26,11 +26,13 @@ const smooth = t => {
 const inOut = t => (t < 0.5 ? 8 * t ** 4 : 1 - (-2 * t + 2) ** 4 / 2);
 const pad = n => String(n).padStart(2, '0');
 const FINE_HOVER = '(hover: hover) and (pointer: fine)';
-// Helix: idle drift after the last scroll or pointer move, then it eases to a stop and the loop sleeps
-// (motion never runs on its own for more than 5 s).
-const DRIFT_HOLD = 2500;
+// Contact sheet: idle drift after the last scroll or pointer move, then it eases to a stop and the loop
+// sleeps (motion never runs on its own for more than 5 s).
+const DRIFT_HOLD = 3000;
 const DRIFT_FADE = 1500;
-const DRIFT_SPEED = 0.1; // rad/s
+const DRIFT_SPEED = 0.11; // rad/s
+const SHEET_ANGLE = 0.3; // starting turn (the reduced-motion pose uses SHEET_STILL)
+const SHEET_STILL = 0.55;
 const timecode = s => `00:00:${pad(Math.floor(s) % 60)}`;
 // A card is face down (its clip hidden) once its button reads pressed: set by scroll, by hand, or reduced motion.
 const faceDownBtn = btn => btn?.getAttribute('aria-pressed') === 'true';
@@ -65,9 +67,15 @@ export default class Hobbies {
 		this._onResize = () => this._measure();
 		window.addEventListener('resize', this._onResize, { passive: true });
 		if (this.intro) {
-			window.addEventListener('scroll', () => this._nudge(), { passive: true });
-			// Labels are drawn in the mono face: redraw once it has loaded.
-			document.fonts?.ready.then(() => this._helixStill());
+			window.addEventListener(
+				'scroll',
+				() => {
+					// A frame pulled by touch goes back once the page moves.
+					if (this.intro.touchHeld) this._hold(-1);
+					this._nudge();
+				},
+				{ passive: true }
+			);
 		}
 		document.addEventListener('visibilitychange', () => {
 			this.rooms.forEach(r => this._syncClips(r));
@@ -119,49 +127,72 @@ export default class Hobbies {
 	}
 
 	_intro(el) {
-		const canvas = el?.querySelector('[data-hb-helix]');
-		if (!canvas) return null;
+		const back = el?.querySelector('[data-hb-sheet]');
+		const front = el?.querySelector('[data-hb-sheet-front]');
+		if (!back || !front) return null;
 		const intro = {
 			el,
-			helix: new HobbiesHelix(canvas),
+			sheet: new HobbiesSheet(back, front),
 			active: false,
-			top: 0,
-			vh: 1,
-			angle: null, // eased
 			drift: 0, // accumulated idle drift (rad)
-			tilt: 0.16,
-			px: 0, // pointer, -1..1, target and eased
+			px: 0, // pointer, -1..1, eased and target
 			py: 0,
 			tx: 0,
 			ty: 0,
-			grow: this.reduced ? 1 : 0,
 			revealAt: null,
 			input: 0, // time of the last scroll or pointer move
+			touchHeld: false,
 		};
-		if (!this.reduced) {
-			el.addEventListener('pointermove', e => {
-				if (e.pointerType !== 'mouse' || !window.matchMedia(FINE_HOVER).matches) return;
+		intro.sheet.onReady = () => this._sheetStill();
+		const local = e => {
+			const r = el.getBoundingClientRect();
+			return [e.clientX - r.left, e.clientY - r.top];
+		};
+
+		// Hover (mouse): the frame under the pointer comes forward; the whole sheet leans toward the pointer.
+		// Neither sheet layer takes pointer events, so the text and anything clickable stay usable.
+		el.addEventListener('pointermove', e => {
+			if (e.pointerType !== 'mouse') return;
+			if (!this.reduced && window.matchMedia(FINE_HOVER).matches) {
 				intro.tx = (e.clientX / window.innerWidth) * 2 - 1;
 				intro.ty = (e.clientY / window.innerHeight) * 2 - 1;
-				this._nudge();
-			});
-			el.addEventListener('pointerleave', () => {
-				intro.tx = 0;
-				intro.ty = 0;
-				this._nudge();
-			});
-		}
+			}
+			intro.touchHeld = false;
+			this._hold(intro.sheet.hit(...local(e)));
+			this._nudge();
+		});
+		el.addEventListener('pointerleave', e => {
+			if (e.pointerType !== 'mouse') return;
+			intro.tx = 0;
+			intro.ty = 0;
+			this._hold(-1);
+			this._nudge();
+		});
+		// Click: the mouse goes to that hobby's room; touch pulls the frame first, a second tap goes.
+		el.addEventListener('click', e => {
+			const k = intro.sheet.hit(...local(e));
+			const touch = e.pointerType && e.pointerType !== 'mouse';
+			if (k < 0) {
+				if (touch) this._hold(-1);
+				return;
+			}
+			if (touch && k !== intro.sheet.held) {
+				intro.touchHeld = true;
+				this._hold(k);
+				return;
+			}
+			const room = document.getElementById(`hobbies-${intro.sheet.slugAt(k)}`);
+			if (room) this.app.scroll.scrollTo(room, { immediate: this.reduced });
+		});
 		return intro;
 	}
 
 	_measure() {
 		if (this.intro) {
-			const { el, helix } = this.intro;
 			// Layout reads happen here (load and resize), never in the loop.
-			this.intro.top = el.getBoundingClientRect().top + window.scrollY;
-			this.intro.vh = window.innerHeight || 1;
-			helix.resize(el.clientWidth, el.clientHeight, Math.min(2, window.devicePixelRatio || 1));
-			this._helixStill();
+			const { el, sheet } = this.intro;
+			sheet.resize(el.clientWidth, el.clientHeight);
+			this._sheetStill();
 		}
 		this.rooms.forEach(r => {
 			if (r.mode === 'film') {
@@ -222,12 +253,17 @@ export default class Hobbies {
 				entries.forEach(e => {
 					if (!e.isIntersecting) return;
 					near.unobserve(e.target);
+					if (this.intro && e.target === this.intro.el) {
+						this.intro.sheet.load();
+						return;
+					}
 					const room = this.rooms.find(r => r.el === e.target);
 					room.clips.forEach(c => this._attach(c));
 				}),
 			{ rootMargin: '100% 0px' }
 		);
 		this.rooms.forEach(r => r.clips.length && near.observe(r.el));
+		if (this.intro) near.observe(this.intro.el);
 	}
 
 	_attach(clip) {
@@ -330,7 +366,7 @@ export default class Hobbies {
 		const dt = Math.min(0.1, (now - this.last) / 1000);
 		this.last = now;
 		let busy = false;
-		if (this.intro?.active) busy = this._helix(now, dt) || busy;
+		if (this.intro?.active) busy = this._sheet(now, dt) || busy;
 		this.rooms.forEach(r => {
 			if (!r.active) return;
 			const p = this._progress(r.el);
@@ -343,7 +379,7 @@ export default class Hobbies {
 		if (busy) this._wake();
 	}
 
-	// ---- helix (intro background) ----
+	// ---- contact sheet (intro background) ----
 
 	// A scroll or pointer move restarts the idle drift and wakes the loop.
 	_nudge() {
@@ -352,40 +388,45 @@ export default class Hobbies {
 		if (this.intro.active) this._wake();
 	}
 
-	// Reduced motion (or before the loop runs): one still pose.
-	_helixStill() {
-		if (!this.intro) return;
+	_hold(k) {
 		const it = this.intro;
-		it.helix.key = '';
-		if (this.reduced) it.helix.draw({ angle: 0.6, tilt: 0.16, grow: 1 });
-		else this._wake();
+		if (k === it.sheet.held) return;
+		it.sheet.hold(k);
+		if (k < 0) it.touchHeld = false;
+		it.el.style.cursor = k >= 0 ? 'pointer' : '';
+		this._sheetStill();
 	}
 
-	// Returns true while anything is still moving, so the loop can sleep once the helix settles.
-	_helix(now, dt) {
+	// Reduced motion: one still pose, redrawn only when something changes (a frame loads or is pulled).
+	// Otherwise just wake the loop.
+	_sheetStill() {
+		if (!this.intro) return;
+		if (!this.reduced) {
+			this._wake();
+			return;
+		}
+		if (this.stillRaf) return;
+		this.stillRaf = requestAnimationFrame(now => {
+			this.stillRaf = 0;
+			this.intro.sheet.draw({ now, angle: SHEET_STILL, tilt: this.intro.sheet.L?.tilt ?? 0.14, yaw: 0, instant: true });
+		});
+	}
+
+	// Returns true while anything is still moving, so the loop can sleep once the sheet settles.
+	_sheet(now, dt) {
 		const it = this.intro;
-		// Scroll sets the turn (derived, not accumulated), the pointer adds yaw and tilt.
-		const p = clamp((window.scrollY - it.top) / it.vh, -1.2, 1.2);
 		const idle = now - it.input;
 		const drift = DRIFT_SPEED * (1 - smooth((idle - DRIFT_HOLD) / DRIFT_FADE));
 		it.drift += drift * dt;
-		it.px += (it.tx - it.px) * 0.06;
-		it.py += (it.ty - it.py) * 0.06;
-		const target = it.drift + p * 1.6 + it.px * 0.35;
-		it.angle = it.angle === null ? target : it.angle + (target - it.angle) * 0.12;
-		const tiltTo = 0.16 + it.py * 0.18;
-		it.tilt += (tiltTo - it.tilt) * 0.12;
+		it.px += (it.tx - it.px) * 0.07;
+		it.py += (it.ty - it.py) * 0.07;
+		// Pointer parallax: the whole helix leans a few degrees toward the cursor.
+		const base = it.sheet.L?.tilt ?? 0.14;
 		const g = it.revealAt === null ? 0 : clamp((now - it.revealAt) / 1100);
-		it.grow = inOut(g);
-		it.helix.draw({ angle: it.angle, tilt: it.tilt, grow: it.grow });
+		const easing = it.sheet.draw({ now, angle: SHEET_ANGLE + it.drift, tilt: base + it.py * 0.06, yaw: it.px * 0.07, grow: inOut(g) });
 
 		const settled =
-			drift < 1e-4 &&
-			Math.abs(target - it.angle) < 1e-4 &&
-			Math.abs(tiltTo - it.tilt) < 1e-4 &&
-			Math.abs(it.tx - it.px) < 1e-3 &&
-			Math.abs(it.ty - it.py) < 1e-3 &&
-			(g === 1 || it.revealAt === null);
+			drift < 1e-4 && Math.abs(it.tx - it.px) < 1e-3 && Math.abs(it.ty - it.py) < 1e-3 && (g === 1 || it.revealAt === null) && !easing;
 		return !settled;
 	}
 

@@ -3,8 +3,14 @@
 	film strip (clips), flip cards (clips + photos). Reduced motion turns every room into a static layout. --}}
 <section id="hobbies" class="hobbies" aria-labelledby="hobbies-title">
 	<header class="hb-intro" data-hb-reveal>
-		{{!-- Decorative frame helix behind the title (HobbiesHelix.js). --}}
-		<canvas class="hb-helix" data-hb-helix aria-hidden="true"></canvas>
+		{{!-- Decorative contact sheet behind the title (HobbiesSheet.js): the owner's stills on a slow helix.
+			Neither layer takes pointer events; Hobbies.js hit-tests the intro. A pulled frame moves to the front layer. --}}
+		<div class="hb-sheet" data-hb-sheet aria-hidden="true">
+			{{#each hobbiesSheet}}
+			<div class="hb-fr" data-slug="{{slug}}"><img src="{{src}}" alt="" loading="lazy" decoding="async"{{#if pos}} style="object-position: {{pos}}"{{/if}} /></div>
+			{{/each}}
+		</div>
+		<div class="hb-sheet hb-sheet--front" data-hb-sheet-front aria-hidden="true"></div>
 		<div class="hb-tags">
 			<span>{{hobbiesRange}}</span>
 			<span>Off the clock</span>

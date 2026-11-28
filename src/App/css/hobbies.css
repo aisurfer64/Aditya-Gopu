@@ -29,27 +29,48 @@
 	gap: var(--spacing-regular);
 }
 
-/* Frame helix (HobbiesHelix.js): texture, never content. The mask is an alpha fade, not a visible
-   gradient: it quiets the bands behind the headline and the lede (almost out on narrow screens). */
-.hb-helix {
-	--hb-head: 0.3;
-	--hb-band: 0.45;
-	--hb-foot: 0.35;
-
+/* Contact sheet (HobbiesSheet.js): the owner's stills on a slow helix behind the title. Texture, never
+   content: neither layer takes pointer events (Hobbies.js hit-tests the intro), the text sits above the
+   back layer, and a pulled frame moves to the front layer. The mask is an alpha fade, not a visible
+   gradient: it quiets the band behind the headline (off on phones, where the ring sits above it). */
+.hb-sheet {
 	position: absolute;
 	inset: 0;
-	z-index: -1;
+	z-index: 0;
+	overflow: hidden;
+	pointer-events: none;
+	mask-image: linear-gradient(to bottom, #000 0 26%, rgb(0 0 0 / 0.5) 38% 62%, #000 74%);
+}
+
+.hb-sheet--front {
+	z-index: 2;
+	mask-image: none;
+}
+
+.hb-intro > :not(.hb-sheet) {
+	position: relative;
+	z-index: 1;
+}
+
+.hb-fr {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: var(--hb-fw, 120px);
+	aspect-ratio: 1;
+	border: var(--hb-hair);
+	background: var(--white);
+	overflow: hidden;
+	opacity: 0;
+	backface-visibility: hidden;
+	will-change: transform, opacity;
+}
+
+.hb-fr img {
+	display: block;
 	width: 100%;
 	height: 100%;
-	pointer-events: none;
-	mask-image: linear-gradient(
-		to bottom,
-		rgb(0 0 0 / var(--hb-head)) 0 8%,
-		#000 18% 24%,
-		rgb(0 0 0 / var(--hb-band)) 38% 62%,
-		#000 74% 78%,
-		rgb(0 0 0 / var(--hb-foot)) 88%
-	);
+	object-fit: cover;
 }
 
 .hb-tags {
@@ -669,10 +690,9 @@
 }
 
 @media (width <= 650px) {
-	.hb-helix {
-		--hb-head: 0.2;
-		--hb-band: 0.08;
-		--hb-foot: 0.2;
+	/* Phones: the ring sits above the headline (HobbiesSheet.js shows the first 6 frames). */
+	.hb-sheet {
+		mask-image: none;
 	}
 }
 

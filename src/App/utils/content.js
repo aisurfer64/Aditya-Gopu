@@ -431,3 +431,19 @@ export const hobbies = hobbyList.map(h => ({
 }));
 
 export const hobbiesRange = `(${hobbies[0].id} — ${hobbies[hobbies.length - 1].id})`;
+
+// Stills for the contact sheet behind the Hobbies intro (components/HobbiesSheet.js): viola, gym and tennis in
+// turn, so no two neighbours share a hobby. Phones show the first 6. The screenshots (calorie log, TikTok)
+// are left out; clips appear by their posters. `pos` is the crop centre for the square frames.
+const SHEET = 'assets/hobbies/';
+export const hobbiesSheet = [
+	{ slug: 'viola', src: `${SHEET}viola/viola-02-800.webp` },
+	{ slug: 'gym', src: `${SHEET}gym/gym-01-poster.webp`, pos: '45% 55%' },
+	{ slug: 'tennis', src: `${SHEET}tennis/tennis-01-800.webp` },
+	{ slug: 'viola', src: `${SHEET}viola/viola-03-800.webp` },
+	{ slug: 'gym', src: `${SHEET}gym/gym-02-800.webp`, pos: '50% 45%' },
+	{ slug: 'tennis', src: `${SHEET}tennis/tennis-02-800.webp` },
+	{ slug: 'viola', src: `${SHEET}viola/viola-01-800.webp` },
+	{ slug: 'gym', src: `${SHEET}gym/gym-05-poster.webp`, pos: '50% 55%' },
+	{ slug: 'tennis', src: `${SHEET}tennis/tennis-03-poster.webp` },
+];
