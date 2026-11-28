@@ -141,3 +141,6 @@ vite.config.ts.timestamp-*
 .vite/
 # Raw media drop zone for the Hobbies section (converted copies live in static/assets/hobbies/)
 media-inbox/
+
+# macOS Finder metadata
+.DS_Store
