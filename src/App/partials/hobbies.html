@@ -13,7 +13,7 @@
 		</h2>
 		<div class="hb-lede">
 			<p class="hb-serif hb-rise">{{hobbiesIntro.text}}</p>
-			{{#if hobbiesIntro.pending}}<span class="hb-todo hb-rise">(Copy to come)</span>{{/if}}
+			<span class="hb-todo hb-rise">{{#if hobbiesIntro.pending}}(Copy to come){{else}}{{hobbiesIntro.cue}}{{/if}}</span>
 		</div>
 	</header>
 

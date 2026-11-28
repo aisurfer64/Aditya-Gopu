@@ -230,8 +230,10 @@ const PHOTO_SIZES = {
 };
 
 export const hobbiesIntro = {
-	text: 'Placeholder: a line or two on life away from the work.',
-	pending: true,
+	// Owner's line, verbatim (2026-11-28).
+	text: 'Life away from the work: viola, the gym, and tennis.',
+	pending: false,
+	cue: 'Keep scrolling',
 };
 
 const hobbyList = [
