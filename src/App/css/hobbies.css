@@ -488,6 +488,12 @@
 }
 
 /* ---------- 012: a hand of flip cards ---------- */
+/* Each card gets 56dvh of track (lifted into hand, turned over, its story resting on top), plus the
+   same 70dvh arrival rest on card 1 as the other rooms (Hobbies.js `r.lead`). */
+.hb-room--cards {
+	height: calc(100dvh + var(--n) * 56dvh + 70dvh);
+}
+
 .hb-hand {
 	--cw: clamp(150px, 18vw, 300px);
 	position: relative;
@@ -548,6 +554,15 @@
 .hb-flip-front .hb-media {
 	aspect-ratio: auto;
 	height: 100%;
+}
+
+/* Real media is mounted whole on the card at its own proportions (centred, paper around it), so a
+   landscape shot is never cropped to the portrait card. The timecode stays on the clip's corner. */
+.hb-flip-front .hb-media:has(.hb-img, .hb-video) {
+	align-self: center;
+	height: auto;
+	max-height: 100%;
+	aspect-ratio: var(--ar, 3 / 4);
 }
 
 .hb-flip-back {

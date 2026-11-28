@@ -212,15 +212,12 @@ export const heroLabels = {
 // ---------------------------------------------------------------------------------------------------
 // Hobbies (010–012), between Awards and Contact. Each hobby is one "room" whose interaction matches its
 // media: Viola (photos) = rolodex, Gym (clips) = 35mm strip through a gate, Tennis (both) = flip cards.
-// ALL COPY BELOW IS PLACEHOLDER until the owner writes it: `pending: true` renders a visible
-// "(Copy to come)" marker. Never invent facts about the owner's hobbies.
-// Media: set `src` (and `poster` for clips, `srcset`/`w`/`h` for photos) to switch a placeholder frame to the real
-// thing; leave `src: null` to keep the hatched placeholder. Raw files go through media-inbox/ and
+// All copy is the owner's, verbatim (curly apostrophes only). Never invent facts about the owner's hobbies;
+// `pending: true` (room) or `storyPending: true` (card) renders a visible "(Copy to come)" marker.
+// Media: an item without `src` renders a hatched placeholder; set `src` (and `poster` for clips,
+// `srcset` for photos, `w`/`h` for both) for the real thing. Raw files go through media-inbox/ and
 // scripts/hobby-media.py, which writes static/assets/hobbies/<slug>/ and prints the values to paste here.
 // The number of items in `media` sets each room's scroll length; add or remove freely.
-const PENDING_STORY = 'Placeholder: the moment behind this one, in a sentence.';
-const photo = alt => ({ type: 'photo', src: null, srcset: null, w: null, h: null, alt });
-const clip = alt => ({ type: 'clip', src: null, poster: null, alt });
 
 // How wide each room shows a photo, for the browser to pick from `srcset` (800w / 1600w from the converter).
 const PHOTO_SIZES = {
@@ -351,14 +348,59 @@ const hobbyList = [
 		name: 'Tennis',
 		kind: 'Clips + photos',
 		mode: 'cards',
-		copy: 'Placeholder: two or three sentences on tennis, in your own words.',
-		pending: true,
+		// Owner's copy, verbatim (2026-11-28).
+		copy: 'I’ve been playing tennis since sixth grade. I competed through middle school, and since my high school doesn’t have a team, I’ve kept it up with friends and family. It’s the one sport I know I’ll still be playing when I’m old. It slows everything down.',
+		pending: false,
+		// Order and stories (the back of each card) are the owner's. Every item is landscape, so each is
+		// mounted whole on its card (no cropping). 02 arrived as a 2 s video; the owner calls it a photo, so
+		// it is one frame of it (hobby-media.py --still). 03 is the serve from 24.5 s (--start); 04 is the second
+		// half of its 20 s video (owner's call: --start 10.17 --max-seconds 10.2); clips are 720p.
 		media: [
-			{ ...photo('Tennis, photo 1 (description to come)'), story: PENDING_STORY, storyPending: true },
-			{ ...clip('Tennis, clip 1 (description to come)'), story: PENDING_STORY, storyPending: true },
-			{ ...photo('Tennis, photo 2 (description to come)'), story: PENDING_STORY, storyPending: true },
-			{ ...clip('Tennis, clip 2 (description to come)'), story: PENDING_STORY, storyPending: true },
-			{ ...photo('Tennis, photo 3 (description to come)'), story: PENDING_STORY, storyPending: true },
+			{
+				type: 'photo',
+				src: 'assets/hobbies/tennis/tennis-01-1600.webp',
+				srcset: 'assets/hobbies/tennis/tennis-01-800.webp 800w, assets/hobbies/tennis/tennis-01-1600.webp 1600w',
+				w: 1600,
+				h: 1200,
+				alt: 'Two young players with their awards beside the State Champions banners at the courts.',
+				story: 'Winning my first tournament.',
+			},
+			{
+				type: 'photo',
+				src: 'assets/hobbies/tennis/tennis-02-1600.webp',
+				srcset: 'assets/hobbies/tennis/tennis-02-800.webp 800w, assets/hobbies/tennis/tennis-02-1600.webp 1600w',
+				w: 1600,
+				h: 900,
+				alt: 'Two players hitting on a far court inside a tennis dome.',
+				story: 'Hitting with my younger brother before his first tournament.',
+			},
+			{
+				type: 'clip',
+				src: 'assets/hobbies/tennis/tennis-03.mp4',
+				poster: 'assets/hobbies/tennis/tennis-03-poster.webp',
+				w: 720,
+				h: 406,
+				alt: 'Slow-motion practice serves from a basket of balls on an outdoor court.',
+				story: 'Slow-mo from when I was first learning to serve.',
+			},
+			{
+				type: 'clip',
+				src: 'assets/hobbies/tennis/tennis-04.mp4',
+				poster: 'assets/hobbies/tennis/tennis-04-poster.webp',
+				w: 720,
+				h: 406,
+				alt: 'A match on an indoor court, filmed from the viewing balcony.',
+				story: 'My first match on an indoor court.',
+			},
+			{
+				type: 'clip',
+				src: 'assets/hobbies/tennis/tennis-05.mp4',
+				poster: 'assets/hobbies/tennis/tennis-05-poster.webp',
+				w: 720,
+				h: 406,
+				alt: 'Hitting on an outdoor court under a blue sky, seen through the fence.',
+				story: 'Just hitting outdoors.',
+			},
 		],
 	},
 ];
@@ -382,7 +424,7 @@ export const hobbies = hobbyList.map(h => ({
 		tab: i % 3,
 		isClip: m.type === 'clip',
 		isPhoto: m.type === 'photo',
-		ar: m.w && m.h ? +(m.w / m.h).toFixed(4) : 1.5, // frame proportions in the film strip (placeholder: 3:2)
+		ar: m.w && m.h ? +(m.w / m.h).toFixed(4) : 1.5, // media proportions (film frames, mounted cards; placeholder 3:2)
 		// Film frames are at most 420px tall, so a frame is never wider than 420 x its proportions.
 		sizes: h.mode === 'film' && m.w && m.h ? `min(${Math.round((420 * m.w) / m.h)}px, 86vw)` : PHOTO_SIZES[h.mode],
 	})),

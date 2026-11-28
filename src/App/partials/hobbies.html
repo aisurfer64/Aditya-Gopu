@@ -76,8 +76,9 @@
 				<div class="hb-hand">
 					<ol class="hb-flips" data-hb-flips>
 						{{#each media}}
-						<li class="hb-flip">
-							<button class="hb-flip-btn" type="button" aria-pressed="false" aria-label="{{ref}}: turn the card for its story">
+						{{!-- Name = what the front shows; description = the story on the back (read whichever face is up). --}}
+						<li class="hb-flip" style="--ar: {{ar}}">
+							<button class="hb-flip-btn" type="button" aria-pressed="false" aria-label="{{ref}}: {{alt}}" aria-describedby="hb-story-{{../slug}}-{{n}}">
 								<span class="hb-flip-in">
 									<span class="hb-flip-face hb-flip-front">
 										{{> hobby-media}}
@@ -85,7 +86,7 @@
 									</span>
 									<span class="hb-flip-face hb-flip-back">
 										<span class="hb-idx">{{ref}}</span>
-										<span class="hb-serif">{{story}}</span>
+										<span class="hb-serif" id="hb-story-{{../slug}}-{{n}}">{{story}}</span>
 										{{#if storyPending}}<span class="hb-todo">(Copy to come)</span>{{/if}}
 										<span class="hb-flip-foot"><span>Turn back</span><span>+</span></span>
 									</span>

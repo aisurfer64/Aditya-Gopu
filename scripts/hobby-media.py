@@ -14,6 +14,10 @@ Clips  (mov mp4 m4v) -> <slug>-NN.mp4 (H.264, video only, no metadata, fast star
                         and <slug>-NN-poster.webp (first frame)
     Done by scripts/clip.swift (AVFoundation), compiled once into media-inbox/.cache/.
 
+  --start <file>=<seconds>   take a long clip's --max-seconds from that point instead of from 0 (repeatable)
+  --still <file>=<seconds>   turn a clip into a photo: the frame at that time, converted like any photo
+                             (for a "photo" that arrived as a short video, e.g. a Live Photo)
+
 Optional media-inbox/<slug>/captions.txt: "<filename> | <alt text>" per line; the alt text is passed through
 to the summary. Prints a JSON summary (paths, sizes, dimensions) to wire into src/App/utils/content.js.
 """
@@ -100,12 +104,20 @@ def clip_tool():
 	return binary
 
 
-def clip(path, slug, n, tool, max_seconds, long_side):
+def still(path, slug, n, tool, at):
+	png = Path(tempfile.mkdtemp()) / (path.stem + '.png')
+	subprocess.run([str(tool), str(path), '-', str(png), '0', '0', str(at)], check=True, capture_output=True, text=True)
+	return photo(png, slug, n)
+
+
+def clip(path, slug, n, tool, max_seconds, long_side, start=0):
 	mp4 = OUT / slug / f'{slug}-{n:02d}.mp4'
 	png = Path(tempfile.mkdtemp()) / 'poster.png'
-	res = subprocess.run([str(tool), str(path), str(mp4), str(png), str(max_seconds), str(long_side)],
+	res = subprocess.run([str(tool), str(path), str(mp4), str(png), str(max_seconds), str(long_side), str(start)],
 		check=True, capture_output=True, text=True)
 	info = json.loads(res.stdout.strip().splitlines()[-1])
+	for junk in mp4.parent.glob(mp4.name + '.sb-*'):  # AVAssetWriter's fast-start scratch copy, sometimes left behind
+		junk.unlink()
 	poster = OUT / slug / f'{slug}-{n:02d}-poster.webp'
 	im = Image.open(png).convert('RGB')
 	if im.width > info['width']:  # the poster never needs to be larger than the clip itself
@@ -131,7 +143,23 @@ def main():
 	ap.add_argument('--long-side', type=int, default=1080, help='max pixels on the long side of a clip')
 	ap.add_argument('--inbox', type=Path, help='override media-inbox (for testing)')
 	ap.add_argument('--out', type=Path, help='override static/assets/hobbies (for testing)')
+	ap.add_argument('--start', action='append', default=[], metavar='FILE=SECONDS', help='start a long clip here')
+	ap.add_argument('--still', action='append', default=[], metavar='FILE=SECONDS', help='use this frame of a clip as a photo')
 	a = ap.parse_args()
+
+	def times(pairs, flag):
+		out = {}
+		for p in pairs:
+			name, sep, sec = p.rpartition('=')
+			try:
+				out[name] = float(sec)
+			except ValueError:
+				sep = ''
+			if not sep or not name:
+				ap.error(f'{flag} expects FILE=SECONDS, got {p!r}')
+		return out
+
+	starts, stills = times(a.start, '--start'), times(a.still, '--still')
 	global INBOX, OUT, CACHE
 	if a.inbox:
 		INBOX, CACHE = a.inbox, a.inbox / '.cache'
@@ -152,9 +180,12 @@ def main():
 		n = next_number(slug)
 		for f in files:
 			try:
-				if f.suffix.lower() in CLIP_EXT:
+				if f.suffix.lower() in CLIP_EXT and f.name in stills:
 					tool = tool or clip_tool()
-					item = clip(f, slug, n, tool, a.max_seconds, a.long_side)
+					item = still(f, slug, n, tool, stills[f.name])
+				elif f.suffix.lower() in CLIP_EXT:
+					tool = tool or clip_tool()
+					item = clip(f, slug, n, tool, a.max_seconds, a.long_side, starts.get(f.name, 0))
 				else:
 					item = photo(f, slug, n)
 			except Exception as e:  # keep going; the original stays in the inbox
