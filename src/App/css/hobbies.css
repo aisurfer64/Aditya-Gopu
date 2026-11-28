@@ -534,14 +534,10 @@
 }
 
 /* ---------- 012: a hand of flip cards ---------- */
-/* Each card gets 56dvh of track (lifted into hand, turned over, its story resting on top), plus the
-   same 70dvh arrival rest on card 1 as the other rooms (Hobbies.js `r.lead`). */
-.hb-room--cards {
-	height: calc(100dvh + var(--n) * 56dvh + 70dvh);
-}
-
+/* Card width: small enough that five cards fan out with the intended 28% overlap in the column
+   (Hobbies.js `spread`); at 18vw they overlapped about 45%. */
 .hb-hand {
-	--cw: clamp(150px, 18vw, 300px);
+	--cw: clamp(150px, 15vw, 300px);
 	position: relative;
 	width: 100%;
 	height: min(66dvh, 600px);
@@ -616,8 +612,24 @@
 	grid-template-rows: auto 1fr auto auto;
 }
 
+/* Only the face that is up is drawn. backface-visibility alone is not enough: Safari draws a playing video
+   through the back of a turned card, mirrored. aria-pressed changes as the card passes edge-on (90°), so
+   the swap is never seen. */
+.hb-flip-btn[aria-pressed='true'] .hb-flip-front,
+.hb-flip-btn[aria-pressed='false'] .hb-flip-back {
+	visibility: hidden;
+}
+
 .hb-flip-back .hb-serif {
 	font-size: clamp(1rem, 1.15vw, 1.25rem);
+}
+
+/* In the fan the next card covers about 30% of a turned card's right side, so the story keeps to the
+   uncovered part (desktop; on a phone the fan is too tight for side-by-side reading anyway). */
+@media (width > 900px) {
+	.hb-flip-back .hb-serif {
+		max-width: 68%;
+	}
 }
 
 .hb-flip-foot {

@@ -353,8 +353,8 @@ const hobbyList = [
 		pending: false,
 		// Order and stories (the back of each card) are the owner's. Every item is landscape, so each is
 		// mounted whole on its card (no cropping). 02 arrived as a 2 s video; the owner calls it a photo, so
-		// it is one frame of it (hobby-media.py --still). 03 is the serve from 24.5 s (--start); 04 is the second
-		// half of its 20 s video (owner's call: --start 10.17 --max-seconds 10.2); clips are 720p.
+		// it is one frame of it (hobby-media.py --still). 03 is the serve from 24.5 s (--start); 04 is the last
+		// 10 s of its 20.34 s video (owner's call: --start 10.34); clips are 720p.
 		media: [
 			{
 				type: 'photo',

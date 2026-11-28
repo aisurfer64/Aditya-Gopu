@@ -45,7 +45,9 @@ export default class LetterHover {
 
 	_onLeave() {
 		this.px = null;
-		this._wake();
+		// Centres are cleared once the letters settle; a leave with nothing to ease back (no move since)
+		// must not start a frame that reads them (it threw "null is not an object" on this.centers[i]).
+		if (this.centers) this._wake();
 	}
 
 	_wake() {

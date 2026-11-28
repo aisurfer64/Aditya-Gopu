@@ -7,8 +7,7 @@ import { bezier, prefersReducedMotion } from '../utils/constants';
 // Hobbies (010–012). Three rooms, one interaction per kind of media:
 //  - rolodex (Viola, photos): the front card tips forward on its bottom hinge, the rest wait in a receding stack.
 //  - film (Gym, clips): a 35mm strip is pulled through a fixed gate; frames settle in the gate, the one in it plays.
-//  - cards (Tennis, both): a fanned hand; as you scroll each card in turn lifts into hand (front, uncovered,
-//    its clip playing from the start), turns over, and leaves its story on top; cards also turn by hand.
+//  - cards (Tennis, both): a fanned hand; cards turn over in turn as you scroll, or by hand (buttons).
 // Every room is a tall track with a sticky stage; its state is derived from scroll position each frame
 // (never accumulated), eased with the site's lerp. One rAF loop runs only while a room is on screen.
 // Not a Section subclass on purpose: Section locks the scroll to the section top on enter, which a
@@ -36,7 +35,6 @@ const SHEET_STILL = 0.55;
 const timecode = s => `00:00:${pad(Math.floor(s) % 60)}`;
 // A card is face down (its clip hidden) once its button reads pressed: set by scroll, by hand, or reduced motion.
 const faceDownBtn = btn => btn?.getAttribute('aria-pressed') === 'true';
-const faceDownItem = it => faceDownBtn(it.btn);
 
 export default class Hobbies {
 	constructor(element) {
@@ -77,6 +75,17 @@ export default class Hobbies {
 				{ passive: true }
 			);
 		}
+		// Measure again whenever the measured boxes change size. The built page loads its stylesheet after this
+		// script, so the first _measure can run before the CSS applies (Safari, uncached): the film frames then
+		// read as full-width blocks, the gate blows up to the page width and the strip never moves.
+		this._ro = new ResizeObserver(() => this._measure());
+		this.rooms.forEach(r => {
+			this._ro.observe(r.el);
+			if (r.strip) this._ro.observe(r.strip);
+			const hand = r.el.querySelector('.hb-hand');
+			if (hand) this._ro.observe(hand);
+		});
+		if (this.intro) this._ro.observe(this.intro.el); // the contact sheet is sized in _measure too
 		document.addEventListener('visibilitychange', () => {
 			this.rooms.forEach(r => this._syncClips(r));
 			if (!document.hidden) this._wake();
@@ -90,7 +99,7 @@ export default class Hobbies {
 			el,
 			mode: el.dataset.hbRoom,
 			count: el.querySelector('[data-hb-count]'),
-			clips: [...el.querySelectorAll('[data-clip]')].map(c => ({ el: c, video: c.querySelector('video'), tc: c.querySelector('.hb-tc b'), t: 0, live: false })),
+			clips: [...el.querySelectorAll('[data-clip]')].map(c => ({ el: c, video: c.querySelector('video'), tc: c.querySelector('.hb-tc b'), t: 0, live: false, inFrame: false })),
 			active: false,
 			u: null,
 			current: -1,
@@ -110,9 +119,8 @@ export default class Hobbies {
 				btn: li.querySelector('.hb-flip-btn'),
 				inner: li.querySelector('.hb-flip-in'),
 				clip: room.clips.find(c => li.contains(c.el)) || null,
-				manual: 0,
+				manual: 0, // turned by hand, against the scroll; cleared when the scroll turns the next card
 				shown: 0,
-				held: 0, // 1 while the card is in hand: lifted out of the fan, straight, on top
 				lift: 0,
 				hover: false,
 				pressed: null,
@@ -202,7 +210,7 @@ export default class Hobbies {
 				r.widths = r.frames.map(f => f.offsetWidth);
 				r.gw = null;
 			}
-			if (r.mode === 'film' || r.mode === 'rolodex' || r.mode === 'cards') {
+			if (r.mode === 'film' || r.mode === 'rolodex') {
 				// Share of the track spent resting on the first item on arrival (the CSS adds that much height).
 				const span = r.el.offsetHeight - window.innerHeight;
 				r.lead = span > 0 ? clamp((0.7 * window.innerHeight) / span, 0, 0.4) : 0;
@@ -259,11 +267,26 @@ export default class Hobbies {
 					}
 					const room = this.rooms.find(r => r.el === e.target);
 					room.clips.forEach(c => this._attach(c));
+					this._syncClips(room);
 				}),
 			{ rootMargin: '100% 0px' }
 		);
 		this.rooms.forEach(r => r.clips.length && near.observe(r.el));
 		if (this.intro) near.observe(this.intro.el);
+
+		// Cards: each clip card plays while it is in frame (at least half of it on screen) and face up, from
+		// the start every time it comes into frame; nothing plays (or runs down) before the visitor gets there.
+		const inFrame = new IntersectionObserver(
+			entries =>
+				entries.forEach(e => {
+					const room = this.rooms.find(r => r.el.contains(e.target));
+					const it = room.items.find(i => i.li === e.target);
+					it.clip.inFrame = e.isIntersecting;
+					this._syncClips(room);
+				}),
+			{ threshold: 0.5 }
+		);
+		this.rooms.filter(r => r.mode === 'cards').forEach(r => r.items.forEach(it => it.clip && inFrame.observe(it.li)));
 	}
 
 	_attach(clip) {
@@ -312,8 +335,10 @@ export default class Hobbies {
 						}
 						this._wake();
 					});
-					const on = () => ((it.hover = true), this._syncClips(r), this._wake());
-					const off = () => ((it.hover = false), this._syncClips(r), this._wake());
+					// Hover only lifts the card (and brings it forward); it never changes which clip plays, so
+					// sweeping the pointer across the fan does not start, stop and rewind clips.
+					const on = () => ((it.hover = true), this._wake());
+					const off = () => ((it.hover = false), this._wake());
 					it.btn.addEventListener('pointerenter', on);
 					it.btn.addEventListener('pointerleave', off);
 					it.btn.addEventListener('focus', on);
@@ -491,33 +516,36 @@ export default class Hobbies {
 
 	_cards(r, p) {
 		const n = r.items.length;
-		// Pacing: an arrival rest on card 1 (r.lead), then one segment of track per card, in which that card
-		// is "in hand": it lifts out of the fan to the front, straight and uncovered, while its clip plays
-		// (t 0–0.55); it turns over (0.55–0.75); its story rests on top (0.75–1); then the next card lifts over it.
-		const q = clamp((p - r.lead) / (1 - r.lead));
-		const raw = q * n;
-		const a = Math.min(n - 1, Math.floor(raw)); // the card in hand
-		const t = raw - a;
+		// Each card's turn, from scroll alone (the fan and pacing as first built: cards turn over in turn).
+		const byScroll = k => smooth(clamp(p * (n + 0.6) - k - 0.3));
+		// Cards turned by hand are a peek: once the scroll turns the next card, they go back to the scroll's
+		// side (none left face up, stranded under the turned pile).
+		let scrollHand = 0;
+		while (scrollHand < n && byScroll(scrollHand) >= 0.5) scrollHand++;
+		if (r.scrollHand !== undefined && scrollHand !== r.scrollHand) r.items.forEach(it => (it.manual = 0));
+		r.scrollHand = scrollHand;
+
+		let next = n; // the first card still face up is the one "in hand"
 		let turned = false;
 		// Fan spacing: overlap 28% of a card, tighter if the hand would not fit its column.
 		const spread = Math.min(r.cw * 0.72, (r.handW - r.cw * 1.2) / Math.max(1, n - 1));
 		r.items.forEach((it, k) => {
-			const pos = k - (n - 1) / 2;
-			let f = k < a ? 1 : k > a ? 0 : smooth((t - 0.55) / 0.2);
+			let f = byScroll(k);
 			if (it.manual) f = 1 - f;
-			// Card 1 is already in hand on arrival; later cards lift in as the one before settles back.
-			const hold = k === a ? (a === 0 ? 1 : smooth(t / 0.12)) : k === a - 1 ? 1 - smooth(t / 0.12) : 0;
 			it.shown += (f - it.shown) * 0.16;
-			it.held += (hold - it.held) * 0.16;
 			it.lift += ((it.hover ? 1 : 0) - it.lift) * 0.2;
-			const up = Math.max(it.held, it.lift);
-			const x = pos * spread;
-			const y = Math.abs(pos) * 16 * (1 - it.held) - up * 22;
-			it.li.style.transform = `translate(-50%, -50%) translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${(up * 50).toFixed(1)}px) rotate(${(pos * 5 * (1 - it.held)).toFixed(2)}deg)`;
-			// The card in hand is on top (the swap with the previous one happens halfway through the hand-off);
-			// the rest: turned cards over unturned ones, the latest turned uppermost, the next unturned uppermost.
-			it.li.style.zIndex = String(it.hover ? 400 : it.held > 0.02 ? 200 + Math.round(it.held * 100) : it.shown > 0.5 ? 100 + k : 50 - k);
-			it.inner.style.transform = `rotateY(${(it.shown * 180).toFixed(2)}deg)`;
+			if (it.shown < 0.5 && next === n) next = k;
+		});
+		r.items.forEach((it, k) => {
+			const pos = k - (n - 1) / 2;
+			// The card itself (and so its button, the hit area) only ever sits in its slot in the fan.
+			it.li.style.transform = `translate(-50%, -50%) translate3d(${(pos * spread).toFixed(1)}px, ${(Math.abs(pos) * 16).toFixed(1)}px, 0) rotate(${(pos * 5).toFixed(2)}deg)`;
+			// The hover lift moves the faces, not the button: a pointer near a card's edge cannot make the card
+			// lift away from under it, drop back and lift again (the flicker).
+			it.inner.style.transform = `translate3d(0, ${(-it.lift * 16).toFixed(1)}px, 0) rotateY(${(it.shown * 180).toFixed(2)}deg)`;
+			// Stacking: a hovered card, then cards turned by hand, then the card in hand (its media never covered),
+			// then turned cards (the latest uppermost) over the unturned ones (the next uppermost).
+			it.li.style.zIndex = String(it.hover ? 200 : it.manual ? 150 + k : k === next ? 120 : it.shown > 0.5 ? 100 + k : 50 - k);
 			const pressed = it.shown > 0.5;
 			if (pressed !== it.pressed) {
 				it.pressed = pressed;
@@ -525,21 +553,21 @@ export default class Hobbies {
 				turned = true;
 			}
 		});
-		this._count(r, a);
-		if (turned) this._syncClips(r); // the card in hand turns without the count changing
+		this._count(r, Math.min(n - 1, next));
+		if (turned) this._syncClips(r); // the last card turns without the count changing
 	}
 
 	// ---- clips -------------------------------------------------------------
 
-	// One clip plays at a time per room: the frame in the gate, or the card in hand (or a face-up card under
-	// the pointer). Reduced motion has no card in hand, so a card room's clips all play once the visitor
-	// presses play (film clips use controls). A card lying face down hides its clip, so that clip never plays.
+	// Which clips play: in the film strip, the frame in the gate (one at a time); in the hand, every face-up
+	// clip card that is in frame. Reduced motion: nothing until the visitor presses play (film clips use
+	// controls; card clips all play from the Rec button). A face-down card's clip never plays.
 	_syncClips(r) {
-		const pointed = r.mode === 'cards' ? r.items.findIndex(it => it.hover && it.clip && !faceDownItem(it)) : -1;
-		const liveClip = r.mode === 'rolodex' ? null : r.clipAt(pointed >= 0 ? pointed : r.current);
+		const liveClip = r.mode === 'film' ? r.clipAt(r.current) : null;
 		const faceDown = c => faceDownBtn(c.el.closest('.hb-flip-btn'));
 		r.clips.forEach(c => {
-			const chosen = (this.reduced ? r.mode === 'cards' : c === liveClip) && !faceDown(c);
+			const on = r.mode === 'cards' ? this.reduced || c.inFrame : c === liveClip;
+			const chosen = on && !faceDown(c);
 			const live = chosen && r.active && !this.paused && !document.hidden;
 			c.live = live;
 			c.el.classList.toggle('is-live', live);
