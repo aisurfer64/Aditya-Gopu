@@ -18,7 +18,7 @@ npm run media -- --delete   # convert raw Hobbies media from media-inbox/ into s
 
 ## Build/deploy quirk (important)
 
-`npm run build` is destructive by design: GitHub Pages serves the repo root, so the built output (`index.html`, `assets/`, `fonts/`, `images/`) is committed at the top level. Those root files are generated — edit `src/` and `static/`, never the root copies, and commit the rebuilt output together with source changes. `vite.config.js` sets `root: 'src/'`, `publicDir: '../static/'`, `base: './'`.
+`npm run build` is destructive by design: GitHub Pages serves the repo root, so the built output (`index.html`, `assets/`, `fonts/`, `images/`, `version.json`) is committed at the top level. GitHub Pages sends `Cache-Control: max-age=600`, so for 10 minutes after a deploy a browser can show its cached copy of the previous version; `src/freshness.js` (built site only) fixes that: each build gets an id (`__BUILD__`, from `vite.config.js`) that is also written to `version.json`, the page fetches `version.json` with the cache off, and if it is newer it loads the page once at `?v=<build>` (a URL no cache has seen; the hash deep link is kept, the `v` is tidied away after). Replacing a media file under the same name is still subject to the 10-minute cache. Those root files are generated — edit `src/` and `static/`, never the root copies, and commit the rebuilt output together with source changes. `vite.config.js` sets `root: 'src/'`, `publicDir: '../static/'`, `base: './'`.
 
 ## Architecture
 
